@@ -32,6 +32,7 @@ import { ExploreSearchBar } from './ExploreSearchBar';
 import { useExploreFilters } from '../_hooks/useExploreFilters';
 import { useExploreSearch } from '../_hooks/useExploreSearch';
 import { useExploreSort } from '../_hooks/useExploreSort';
+import { useScrollToTopOnSearchChange } from '../_hooks/useScrollToTopOnSearchChange';
 import { REVIEW_EXPLORE_TAB_ID } from '../_constants/exploreTabs';
 
 interface ReviewExplorerListProps {
@@ -92,6 +93,7 @@ export const ReviewExplorerList = ({
     ],
   );
   const measurementCacheKey = JSON.stringify(queryKey);
+  useScrollToTopOnSearchChange(measurementCacheKey);
 
   const {
     data: reviewList,
