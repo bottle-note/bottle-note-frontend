@@ -293,10 +293,12 @@ export default function AlcoholDetailPage({
     if (!data?.alcohols) return null;
 
     const alcohol = data.alcohols;
-    const linkUrl =
+    // 목록에서 넘어온 첫 렌더에는 주소창이 아직 이전 화면이라 현재 주소 대신 상세 경로로 만든다
+    const origin =
       typeof window !== 'undefined'
-        ? window.location.href
-        : `https://bottle-note.com${ROUTES.ALCOHOL.DETAIL(alcohol.alcoholId)}`;
+        ? window.location.origin
+        : 'https://bottle-note.com';
+    const linkUrl = `${origin}${ROUTES.ALCOHOL.DETAIL(alcohol.alcoholId)}`;
 
     return {
       type: 'whisky',
