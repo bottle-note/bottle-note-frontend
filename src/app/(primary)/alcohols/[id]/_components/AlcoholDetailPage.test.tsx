@@ -260,3 +260,19 @@ it('서버 캐시에 남은 리뷰는 그리지 않고, 브라우저에서 새�
   expect(await screen.findByText('첫 번째 리뷰')).toBeInTheDocument();
   expect(screen.queryByText('지워진 리뷰')).not.toBeInTheDocument();
 });
+
+it('목록에서 넘어와 주소창이 아직 이전 화면이어도 상세 링크를 복사한다', async () => {
+  window.history.replaceState(null, '', '/explore?tab=EXPLORER_WHISKEY');
+  document.body.insertAdjacentHTML('beforeend', '<div id="modal"></div>');
+  const writeText = jest.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText },
+    configurable: true,
+  });
+  renderPage({ isLoggedIn: false });
+
+  fireEvent.click(screen.getByRole('button', { name: '공유하기' }));
+  fireEvent.click(await screen.findByText('링크 복사'));
+
+  expect(writeText).toHaveBeenCalledWith('http://localhost/alcohols/482');
+});
