@@ -7,14 +7,11 @@ import AlcoholItem from '@/components/feature/home/AlcoholItem';
 import SkeletonBase from '@/components/ui/Loading/Skeletons/SkeletonBase';
 import { ROUTES } from '@/constants/routes';
 import { trackGA4Event } from '@/utils/analytics/ga4';
-import {
-  useAlcoholDistilleryId,
-  useSimilarAlcohols,
-} from '@/queries/useSimilarAlcohols';
 import { useHorizontalWheelScroll } from '@/hooks/useHorizontalWheelScroll';
 import type { Alcohol } from '@/api/alcohol/types';
 import type { ExploreAlcohol } from '@/api/explore/types';
 import { similarEntryHref } from '@/app/(custom)/bartender-note/_components/similarEntry';
+import { useDetailSimilarAlcohols } from './useDetailSimilarAlcohols';
 
 /** 둘러보기 응답을 홈 카드(AlcoholItem)가 받는 모양으로 바꾼다. */
 const toAlcoholItem = (item: ExploreAlcohol): Alcohol => ({
@@ -42,15 +39,15 @@ export default function SimilarAlcoholsSection({
   tags,
   showBottomBorder,
 }: Props) {
-  const { data, isPending, isError } = useSimilarAlcohols({
+  const { data, isPending, isError } = useDetailSimilarAlcohols(
     alcoholId,
-    name: alcoholName,
+    alcoholName,
     tags,
-  });
-  const { data: distilleryId } = useAlcoholDistilleryId(alcoholId, alcoholName);
+  );
+  const alcohols = data?.alcohols ?? [];
   const keyword = tags.join(' ');
-  const moreHref = distilleryId
-    ? ROUTES.EXPLORE.WHISKEY_BY_DISTILLERY(distilleryId)
+  const moreHref = data?.distilleryId
+    ? ROUTES.EXPLORE.WHISKEY_BY_DISTILLERY(data.distilleryId)
     : ROUTES.EXPLORE.WHISKEY_SEARCH(keyword);
   const hasTags = tags.length > 0;
   // 요청이 실패하면 목록 자리만 비운다. 상세 본문과 바텐더 진입은 그대로 둔다.
@@ -96,12 +93,12 @@ export default function SimilarAlcoholsSection({
                   />
                 ))}
               </div>
-            ) : data && data.length > 0 ? (
+            ) : alcohols.length > 0 ? (
               <ul
                 ref={listRef}
                 className="m-0 flex list-none gap-8 overflow-x-auto px-20 py-0 scrollbar-hide"
               >
-                {data.map((alcohol, index) => (
+                {alcohols.map((alcohol, index) => (
                   <li
                     key={alcohol.alcoholId}
                     className="flex-shrink-0"

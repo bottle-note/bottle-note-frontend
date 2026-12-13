@@ -131,7 +131,7 @@ beforeEach(() => {
     data: { nickname: '회원' },
   } as Awaited<ReturnType<typeof UserApi.getCurUserInfo>>);
   jest.spyOn(AlcoholsApi, 'lookupPage').mockResolvedValue({
-    data: { items: [{ alcoholId: 482, distilleryId: SPRINGBANK_ID }] },
+    data: { items: [] },
   } as unknown as Awaited<ReturnType<typeof AlcoholsApi.lookupPage>>);
   jest.spyOn(ExploreApi, 'getAlcohols').mockImplementation(
     async ({ keyword, distilleryIds }) =>
@@ -235,7 +235,7 @@ it('앞의 두 태그가 겹치는 위스키를 비슷한 위스키로 보여 �
     within(similar).getByRole('link', { name: /더 보기/ }),
   ).toHaveAttribute(
     'href',
-    `/explore?tab=EXPLORER_WHISKEY&distilleryId=${SPRINGBANK_ID}`,
+    `/explore?tab=EXPLORER_WHISKEY&keyword=${encodeURIComponent('보리 씨리얼')}`,
   );
   const bartender = new URL(
     within(similar)
@@ -252,29 +252,33 @@ it('앞의 두 태그가 겹치는 위스키를 비슷한 위스키로 보여 �
   });
 });
 
-it('같은 증류소 위스키 5개를 태그가 겹치는 위스키보다 먼저 보여 준다', async () => {
+it('같은 증류소 위스키가 있으면 그것만 보여 주고, 더 보기는 증류소 목록으로 잇는다', async () => {
+  jest.spyOn(AlcoholsApi, 'lookupPage').mockResolvedValue({
+    data: { items: [{ alcoholId: 482, distilleryId: SPRINGBANK_ID }] },
+  } as unknown as Awaited<ReturnType<typeof AlcoholsApi.lookupPage>>);
   renderPage({ isLoggedIn: false });
 
   const similar = await screen.findByRole('region', {
     name: '비슷한 위스키 추천',
   });
-  await within(similar).findByText('카듀 12년');
+  await within(similar).findByText('스프링뱅크 12년');
   const names = within(similar)
     .getAllByRole('listitem')
     .map((item) => item.textContent);
   expect(names).toEqual(
-    [
-      '스프링뱅크 12년',
-      '스프링뱅크 15년',
-      '스프링뱅크 18년',
-      '스프링뱅크 21년',
-      '스프링뱅크 25년',
-      '카듀 12년',
-    ].map((name) => expect.stringContaining(name)),
+    [12, 15, 18, 21, 25, 30].map((age) =>
+      expect.stringContaining(`스프링뱅크 ${age}년`),
+    ),
+  );
+  expect(
+    within(similar).getByRole('link', { name: /더 보기/ }),
+  ).toHaveAttribute(
+    'href',
+    `/explore?tab=EXPLORER_WHISKEY&distilleryId=${SPRINGBANK_ID}`,
   );
 });
 
-it('증류소를 찾지 못해도 태그가 겹치는 위스키를 보여 주고, 더 보기는 태그 검색으로 잇는다', async () => {
+it('증류소 조회가 실패하면 태그가 겹치는 위스키를 보여 준다', async () => {
   jest
     .spyOn(AlcoholsApi, 'lookupPage')
     .mockRejectedValue(new Error('lookup failed'));
@@ -284,15 +288,6 @@ it('증류소를 찾지 못해도 태그가 겹치는 위스키를 보여 주고
     name: '비슷한 위스키 추천',
   });
   expect(await within(similar).findByText('카듀 12년')).toBeInTheDocument();
-  expect(
-    within(similar).queryByText('스프링뱅크 15년'),
-  ).not.toBeInTheDocument();
-  expect(
-    within(similar).getByRole('link', { name: /더 보기/ }),
-  ).toHaveAttribute(
-    'href',
-    `/explore?tab=EXPLORER_WHISKEY&keyword=${encodeURIComponent('보리 씨리얼')}`,
-  );
 });
 
 it('태그가 겹치는 다른 위스키가 없으면 안내 문구를 보여 준다', async () => {
