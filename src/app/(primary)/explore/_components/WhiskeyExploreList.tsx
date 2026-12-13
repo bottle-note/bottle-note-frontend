@@ -17,6 +17,7 @@ import { ExploreSearchBar } from './ExploreSearchBar';
 import { useExploreFilters } from '../_hooks/useExploreFilters';
 import { useExploreSearch } from '../_hooks/useExploreSearch';
 import { useExploreSort } from '../_hooks/useExploreSort';
+import { useScrollToTopOnSearchChange } from '../_hooks/useScrollToTopOnSearchChange';
 import { WHISKEY_EXPLORE_TAB_ID } from '../_constants/exploreTabs';
 
 interface WhiskeyExplorerListProps {
@@ -54,6 +55,15 @@ export const WhiskeyExplorerList = ({
   });
   const { regionIds, distilleryId, category, ratingPreset } =
     useExploreFilters();
+  const searchConditionKey = JSON.stringify([
+    category,
+    regionIds,
+    distilleryId,
+    ratingPreset?.id,
+    debouncedKeyword,
+    selectedSort.id,
+  ]);
+  useScrollToTopOnSearchChange(searchConditionKey);
 
   const {
     data: alcoholList,
@@ -252,14 +262,7 @@ export const WhiskeyExplorerList = ({
       {shouldGateGuestList && (
         <GuestListGate
           gatePage="explore_whiskey"
-          key={JSON.stringify([
-            category,
-            regionIds,
-            distilleryId,
-            ratingPreset?.id,
-            debouncedKeyword,
-            selectedSort.id,
-          ])}
+          key={searchConditionKey}
           title="더 많은 위스키가 궁금하신가요?"
           description="로그인하고 나에게 맞는 위스키를 더 찾아보세요."
         />
