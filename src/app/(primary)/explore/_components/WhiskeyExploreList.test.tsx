@@ -166,6 +166,7 @@ describe('WhiskeyExplorerList realtime search', () => {
     });
     mockUseExploreFilters.mockReturnValue({
       regionIds: [12],
+      distilleryId: 23,
       category: 'SINGLE_MALT',
       ratingPreset: {
         id: 'EXACT_5_0',
@@ -219,6 +220,7 @@ describe('WhiskeyExplorerList realtime search', () => {
       'explore.alcohols',
       'SINGLE_MALT',
       '12',
+      23,
       'EXACT_5_0',
       'macallan',
       'RANDOM',
@@ -238,6 +240,7 @@ describe('WhiskeyExplorerList realtime search', () => {
     expect(mockGetAlcohols).toHaveBeenCalledWith({
       keyword: 'macallan',
       regionIds: [12],
+      distilleryIds: [23],
       category: 'SINGLE_MALT',
       sortType: 'RANDOM',
       sortOrder: 'DESC',

@@ -43,7 +43,8 @@ export const WhiskeyExplorerList = ({
   const { sortPresets, selectedSort, selectSort } = useExploreSort({
     tabId: WHISKEY_EXPLORE_TAB_ID,
   });
-  const { regionIds, category, ratingPreset } = useExploreFilters();
+  const { regionIds, distilleryId, category, ratingPreset } =
+    useExploreFilters();
 
   const {
     data: alcoholList,
@@ -61,6 +62,7 @@ export const WhiskeyExplorerList = ({
       'explore.alcohols',
       category || 'all',
       regionIds.join(',') || 'all',
+      distilleryId ?? 'all',
       ratingPreset?.id ?? 'all',
       debouncedKeyword,
       selectedSort.sortType,
@@ -72,6 +74,7 @@ export const WhiskeyExplorerList = ({
       return ExploreApi.getAlcohols({
         keyword: debouncedKeyword || undefined,
         regionIds: regionIds.length > 0 ? regionIds : undefined,
+        distilleryIds: distilleryId ? [distilleryId] : undefined,
         category: category || undefined,
         sortType: selectedSort.sortType,
         sortOrder: selectedSort.sortOrder,
@@ -240,6 +243,7 @@ export const WhiskeyExplorerList = ({
           key={JSON.stringify([
             category,
             regionIds,
+            distilleryId,
             ratingPreset?.id,
             debouncedKeyword,
             selectedSort.id,

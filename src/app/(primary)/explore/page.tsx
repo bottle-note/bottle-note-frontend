@@ -29,6 +29,7 @@ export default function ExplorePage() {
       'rating',
       'category',
       'regionIds',
+      'distilleryId',
     ],
     writeDefaultTabParam: true,
   });

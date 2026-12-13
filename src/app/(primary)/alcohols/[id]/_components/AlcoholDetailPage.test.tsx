@@ -170,7 +170,9 @@ const similarByKeyword: Record<string, ExploreAlcohol[]> = {
 
 const sameDistillery = [
   exploreAlcohol(482, '스프링뱅크 10년'),
-  exploreAlcohol(501, '스프링뱅크 15년'),
+  ...[12, 15, 18, 21, 25, 30].map((age) =>
+    exploreAlcohol(500 + age, `스프링뱅크 ${age}년`),
+  ),
 ];
 
 afterEach(() => {
@@ -233,7 +235,7 @@ it('앞의 두 태그가 겹치는 위스키를 비슷한 위스키로 보여 �
     within(similar).getByRole('link', { name: /더 보기/ }),
   ).toHaveAttribute(
     'href',
-    `/explore?tab=EXPLORER_WHISKEY&keyword=${encodeURIComponent('보리 씨리얼')}`,
+    `/explore?tab=EXPLORER_WHISKEY&distilleryId=${SPRINGBANK_ID}`,
   );
   const bartender = new URL(
     within(similar)
@@ -250,7 +252,7 @@ it('앞의 두 태그가 겹치는 위스키를 비슷한 위스키로 보여 �
   });
 });
 
-it('같은 증류소 위스키를 태그가 겹치는 위스키보다 먼저 보여 준다', async () => {
+it('같은 증류소 위스키 5개를 태그가 겹치는 위스키보다 먼저 보여 준다', async () => {
   renderPage({ isLoggedIn: false });
 
   const similar = await screen.findByRole('region', {
@@ -260,13 +262,19 @@ it('같은 증류소 위스키를 태그가 겹치는 위스키보다 먼저 보
   const names = within(similar)
     .getAllByRole('listitem')
     .map((item) => item.textContent);
-  expect(names).toEqual([
-    expect.stringContaining('스프링뱅크 15년'),
-    expect.stringContaining('카듀 12년'),
-  ]);
+  expect(names).toEqual(
+    [
+      '스프링뱅크 12년',
+      '스프링뱅크 15년',
+      '스프링뱅크 18년',
+      '스프링뱅크 21년',
+      '스프링뱅크 25년',
+      '카듀 12년',
+    ].map((name) => expect.stringContaining(name)),
+  );
 });
 
-it('증류소를 찾지 못해도 태그가 겹치는 위스키는 보여 준다', async () => {
+it('증류소를 찾지 못해도 태그가 겹치는 위스키를 보여 주고, 더 보기는 태그 검색으로 잇는다', async () => {
   jest
     .spyOn(AlcoholsApi, 'lookupPage')
     .mockRejectedValue(new Error('lookup failed'));
@@ -279,6 +287,12 @@ it('증류소를 찾지 못해도 태그가 겹치는 위스키는 보여 준다
   expect(
     within(similar).queryByText('스프링뱅크 15년'),
   ).not.toBeInTheDocument();
+  expect(
+    within(similar).getByRole('link', { name: /더 보기/ }),
+  ).toHaveAttribute(
+    'href',
+    `/explore?tab=EXPLORER_WHISKEY&keyword=${encodeURIComponent('보리 씨리얼')}`,
+  );
 });
 
 it('태그가 겹치는 다른 위스키가 없으면 안내 문구를 보여 준다', async () => {

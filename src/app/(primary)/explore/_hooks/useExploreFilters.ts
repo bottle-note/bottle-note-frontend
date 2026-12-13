@@ -24,6 +24,8 @@ export const useExploreFilters = () => {
     [searchParams],
   );
 
+  // 주류 상세의 비슷한 위스키 더 보기로만 들어오므로 필터 메뉴에는 두지 않는다
+  const distilleryId = Number(searchParams.get('distilleryId')) || undefined;
   const category = searchParams.get('category') ?? '';
   const ratingPreset = useMemo(
     () => getExploreRatingPreset(searchParams.get('rating')),
@@ -91,6 +93,7 @@ export const useExploreFilters = () => {
   const clearWhiskeyFilters = useCallback(() => {
     updateUrl((params) => {
       params.delete('regionIds');
+      params.delete('distilleryId');
       params.delete('category');
       params.delete('rating');
       params.delete('sortType');
@@ -108,6 +111,7 @@ export const useExploreFilters = () => {
 
   return {
     regionIds,
+    distilleryId,
     category,
     ratingPreset,
     toggleRegionId,

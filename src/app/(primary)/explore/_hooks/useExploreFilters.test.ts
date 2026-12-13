@@ -46,6 +46,14 @@ describe('useExploreFilters 훅', () => {
       expect(result.current.category).toBe('');
     });
 
+    it('증류소 더 보기로 들어온 distilleryId를 숫자로 반환한다', () => {
+      setupSearchParams('distilleryId=23');
+
+      const { result } = renderHook(() => useExploreFilters());
+
+      expect(result.current.distilleryId).toBe(23);
+    });
+
     it('A2: category 단일 값을 문자열로 반환한다', () => {
       setupSearchParams('category=SINGLE_MALT');
 
@@ -277,9 +285,9 @@ describe('useExploreFilters 훅', () => {
       expect(replaced.get('keyword')).toBe('peaty');
     });
 
-    it('위스키 필터 초기화는 카테고리, 지역, 별점을 한 번에 제거한다', () => {
+    it('위스키 필터 초기화는 카테고리, 지역, 증류소, 별점을 한 번에 제거한다', () => {
       setupSearchParams(
-        'tab=EXPLORER_WHISKEY&keyword=macallan&category=SINGLE_MALT&regionIds=12&rating=AT_LEAST_4_5&sortType=RATING&sortOrder=DESC',
+        'tab=EXPLORER_WHISKEY&keyword=macallan&category=SINGLE_MALT&regionIds=12&distilleryId=23&rating=AT_LEAST_4_5&sortType=RATING&sortOrder=DESC',
       );
 
       const { result } = renderHook(() => useExploreFilters());
@@ -290,6 +298,7 @@ describe('useExploreFilters 훅', () => {
       expect(mockReplace).toHaveBeenCalledTimes(1);
       expect(replaced.has('category')).toBe(false);
       expect(replaced.has('regionIds')).toBe(false);
+      expect(replaced.has('distilleryId')).toBe(false);
       expect(replaced.has('rating')).toBe(false);
       expect(replaced.has('sortType')).toBe(false);
       expect(replaced.has('sortOrder')).toBe(false);

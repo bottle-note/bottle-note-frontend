@@ -7,7 +7,10 @@ import AlcoholItem from '@/components/feature/home/AlcoholItem';
 import SkeletonBase from '@/components/ui/Loading/Skeletons/SkeletonBase';
 import { ROUTES } from '@/constants/routes';
 import { trackGA4Event } from '@/utils/analytics/ga4';
-import { useSimilarAlcohols } from '@/queries/useSimilarAlcohols';
+import {
+  useAlcoholDistilleryId,
+  useSimilarAlcohols,
+} from '@/queries/useSimilarAlcohols';
 import { useHorizontalWheelScroll } from '@/hooks/useHorizontalWheelScroll';
 import type { Alcohol } from '@/api/alcohol/types';
 import type { ExploreAlcohol } from '@/api/explore/types';
@@ -44,7 +47,11 @@ export default function SimilarAlcoholsSection({
     name: alcoholName,
     tags,
   });
+  const { data: distilleryId } = useAlcoholDistilleryId(alcoholId, alcoholName);
   const keyword = tags.join(' ');
+  const moreHref = distilleryId
+    ? ROUTES.EXPLORE.WHISKEY_BY_DISTILLERY(distilleryId)
+    : ROUTES.EXPLORE.WHISKEY_SEARCH(keyword);
   const hasTags = tags.length > 0;
   // 요청이 실패하면 목록 자리만 비운다. 상세 본문과 바텐더 진입은 그대로 둔다.
   const showList = hasTags && !isError;
@@ -62,7 +69,7 @@ export default function SimilarAlcoholsSection({
               비슷한 위스키 추천
             </h2>
             <Link
-              href={ROUTES.EXPLORE.WHISKEY_SEARCH(keyword)}
+              href={moreHref}
               onClick={() =>
                 trackGA4Event('similar_alcohol_more_click', {
                   alcohol_id: String(alcoholId),
