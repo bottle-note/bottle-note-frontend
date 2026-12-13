@@ -300,10 +300,11 @@ export default function BartenderExperience({
     scenarioUnavailable: scenarioClosed,
   });
   const campaign = useBartenderCampaign();
-  const similar = useSimilarAlcohols(
-    similarEntry?.alcoholId ?? 0,
-    similarEntry?.tags ?? [],
-  );
+  const similar = useSimilarAlcohols({
+    alcoholId: similarEntry?.alcoholId ?? 0,
+    name: similarEntry?.name,
+    tags: similarEntry?.tags ?? [],
+  });
   const similarState = similar.isError
     ? 'error'
     : similar.isPending

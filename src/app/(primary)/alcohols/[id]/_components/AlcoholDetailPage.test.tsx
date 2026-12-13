@@ -130,10 +130,17 @@ beforeEach(() => {
   jest.spyOn(UserApi, 'getCurUserInfo').mockResolvedValue({
     data: { nickname: '회원' },
   } as Awaited<ReturnType<typeof UserApi.getCurUserInfo>>);
+  jest.spyOn(AlcoholsApi, 'lookupPage').mockResolvedValue({
+    data: { items: [{ alcoholId: 482, distilleryId: SPRINGBANK_ID }] },
+  } as unknown as Awaited<ReturnType<typeof AlcoholsApi.lookupPage>>);
   jest.spyOn(ExploreApi, 'getAlcohols').mockImplementation(
-    async ({ keyword }) =>
+    async ({ keyword, distilleryIds }) =>
       ({
-        data: { items: similarByKeyword[keyword ?? ''] ?? [] },
+        data: {
+          items: distilleryIds?.includes(SPRINGBANK_ID)
+            ? sameDistillery
+            : similarByKeyword[keyword ?? ''] ?? [],
+        },
       }) as unknown as Awaited<ReturnType<typeof ExploreApi.getAlcohols>>,
   );
 });
@@ -151,6 +158,8 @@ const exploreAlcohol = (alcoholId: number, korName: string) =>
     isPicked: false,
   }) as ExploreAlcohol;
 
+const SPRINGBANK_ID = 7;
+
 // 둘러보기 검색 결과에는 지금 보는 위스키도 섞여 온다
 const similarByKeyword: Record<string, ExploreAlcohol[]> = {
   '보리 씨리얼': [
@@ -158,6 +167,11 @@ const similarByKeyword: Record<string, ExploreAlcohol[]> = {
     exploreAlcohol(389, '카듀 12년'),
   ],
 };
+
+const sameDistillery = [
+  exploreAlcohol(482, '스프링뱅크 10년'),
+  exploreAlcohol(501, '스프링뱅크 15년'),
+];
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -234,6 +248,37 @@ it('앞의 두 태그가 겹치는 위스키를 비슷한 위스키로 보여 �
     name: '스프링뱅크 10년',
     tags: '보리,씨리얼',
   });
+});
+
+it('같은 증류소 위스키를 태그가 겹치는 위스키보다 먼저 보여 준다', async () => {
+  renderPage({ isLoggedIn: false });
+
+  const similar = await screen.findByRole('region', {
+    name: '비슷한 위스키 추천',
+  });
+  await within(similar).findByText('카듀 12년');
+  const names = within(similar)
+    .getAllByRole('listitem')
+    .map((item) => item.textContent);
+  expect(names).toEqual([
+    expect.stringContaining('스프링뱅크 15년'),
+    expect.stringContaining('카듀 12년'),
+  ]);
+});
+
+it('증류소를 찾지 못해도 태그가 겹치는 위스키는 보여 준다', async () => {
+  jest
+    .spyOn(AlcoholsApi, 'lookupPage')
+    .mockRejectedValue(new Error('lookup failed'));
+  renderPage({ isLoggedIn: false });
+
+  const similar = await screen.findByRole('region', {
+    name: '비슷한 위스키 추천',
+  });
+  expect(await within(similar).findByText('카듀 12년')).toBeInTheDocument();
+  expect(
+    within(similar).queryByText('스프링뱅크 15년'),
+  ).not.toBeInTheDocument();
 });
 
 it('태그가 겹치는 다른 위스키가 없으면 안내 문구를 보여 준다', async () => {

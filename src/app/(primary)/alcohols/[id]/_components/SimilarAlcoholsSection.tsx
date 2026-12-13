@@ -39,7 +39,11 @@ export default function SimilarAlcoholsSection({
   tags,
   showBottomBorder,
 }: Props) {
-  const { data, isPending, isError } = useSimilarAlcohols(alcoholId, tags);
+  const { data, isPending, isError } = useSimilarAlcohols({
+    alcoholId,
+    name: alcoholName,
+    tags,
+  });
   const keyword = tags.join(' ');
   const hasTags = tags.length > 0;
   // 요청이 실패하면 목록 자리만 비운다. 상세 본문과 바텐더 진입은 그대로 둔다.

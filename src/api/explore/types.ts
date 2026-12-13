@@ -27,6 +27,7 @@ export type ExploreSortOrder = 'DESC' | 'ASC';
 export type ExploreListParams = InfiniteListParams & {
   keyword?: string;
   regionIds?: number[];
+  distilleryIds?: number[];
   category?: string;
   sortType?: ExploreSortType;
   sortOrder?: ExploreSortOrder;
