@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { AlcoholsApi } from '@/api/alcohol/alcohol.api';
 import { ExploreApi } from '@/api/explore/explore.api';
 import type { ExploreListParams } from '@/api/explore/types';
+import { isKnownDistillery } from '@/components/domain/alcohol/distillery';
 
 const LIMIT = 10;
 const LOOKUP_SIZE = 10;
@@ -17,7 +18,10 @@ async function findDistilleryId(
     size: LOOKUP_SIZE,
     signal,
   });
-  return data.items.find((item) => item.alcoholId === alcoholId)?.distilleryId;
+  const alcohol = data.items.find((item) => item.alcoholId === alcoholId);
+  return isKnownDistillery(alcohol?.korDistillery)
+    ? alcohol?.distilleryId
+    : undefined;
 }
 
 /** 기준 위스키가 결과에 섞여 오므로 하나 더 받아 두고 뺀다. */

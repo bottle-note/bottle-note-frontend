@@ -11,6 +11,10 @@ import { useHorizontalWheelScroll } from '@/hooks/useHorizontalWheelScroll';
 import type { Alcohol } from '@/api/alcohol/types';
 import type { ExploreAlcohol } from '@/api/explore/types';
 import { similarEntryHref } from '@/app/(custom)/bartender-note/_components/similarEntry';
+import {
+  isKnownDistillery,
+  toDistilleryLabel,
+} from '@/components/domain/alcohol/distillery';
 import { useDetailSimilarAlcohols } from './useDetailSimilarAlcohols';
 
 /** 둘러보기 응답을 홈 카드(AlcoholItem)가 받는 모양으로 바꾼다. */
@@ -30,8 +34,8 @@ const titleSimilarSection = (
   distilleryName: string,
   showsDistillery: boolean,
 ) =>
-  showsDistillery && distilleryName
-    ? `${distilleryName}의 다른 위스키`
+  showsDistillery
+    ? `${toDistilleryLabel(distilleryName)}의 다른 위스키`
     : '비슷한 위스키 추천';
 
 interface Props {
@@ -56,7 +60,8 @@ export default function SimilarAlcoholsSection({
   );
   const alcohols = data?.alcohols ?? [];
   // 대부분 증류소가 있어 받는 동안은 증류소 제목으로 두고, 태그 추천으로 넘어갈 때만 바꾼다
-  const showsDistillery = !data || !!data.distilleryId;
+  const showsDistillery =
+    isKnownDistillery(distilleryName) && (!data || !!data.distilleryId);
   const title = titleSimilarSection(distilleryName, showsDistillery);
   const keyword = tags.join(' ');
   const moreHref = data?.distilleryId

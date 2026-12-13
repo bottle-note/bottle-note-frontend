@@ -12,6 +12,7 @@ import {
 import PrimaryLinkButton from '@/components/ui/Button/PrimaryLinkButton';
 import useModalStore from '@/store/modalStore';
 import { ROUTES } from '@/constants/routes';
+import { toDistilleryLabel } from '@/components/domain/alcohol/distillery';
 import WhiskeyListItem from './WhiskeyListItem';
 import { ExploreSearchBar } from './ExploreSearchBar';
 import { useExploreFilters } from '../_hooks/useExploreFilters';
@@ -34,7 +35,7 @@ const describeWhiskeyList = (
   distilleryName: string | undefined,
 ) => {
   if (!distilleryId) return '이름이나 플레이버 태그를 입력해 검색해보세요.';
-  return `${distilleryName ?? '같은'} 증류소의 위스키를 확인해보세요!`;
+  return `${distilleryName ? toDistilleryLabel(distilleryName) : '같은 증류소'}의 위스키를 확인해보세요!`;
 };
 
 export const WhiskeyExplorerList = ({
