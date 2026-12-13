@@ -252,14 +252,14 @@ it('앞의 두 태그가 겹치는 위스키를 비슷한 위스키로 보여 �
   });
 });
 
-it('같은 증류소 위스키가 있으면 그것만 보여 주고, 더 보기는 증류소 목록으로 잇는다', async () => {
+it('같은 증류소 위스키가 있으면 증류소 제목으로 그것만 보여 주고, 더 보기는 증류소 목록으로 잇는다', async () => {
   jest.spyOn(AlcoholsApi, 'lookupPage').mockResolvedValue({
     data: { items: [{ alcoholId: 482, distilleryId: SPRINGBANK_ID }] },
   } as unknown as Awaited<ReturnType<typeof AlcoholsApi.lookupPage>>);
   renderPage({ isLoggedIn: false });
 
   const similar = await screen.findByRole('region', {
-    name: '비슷한 위스키 추천',
+    name: '스프링뱅크의 다른 위스키',
   });
   await within(similar).findByText('스프링뱅크 12년');
   const names = within(similar)

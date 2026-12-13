@@ -26,9 +26,18 @@ const toAlcoholItem = (item: ExploreAlcohol): Alcohol => ({
   isPicked: item.isPicked,
 });
 
+const titleSimilarSection = (
+  distilleryName: string,
+  showsDistillery: boolean,
+) =>
+  showsDistillery && distilleryName
+    ? `${distilleryName}의 다른 위스키`
+    : '비슷한 위스키 추천';
+
 interface Props {
   alcoholId: number;
   alcoholName: string;
+  distilleryName: string;
   tags: string[];
   showBottomBorder: boolean;
 }
@@ -36,6 +45,7 @@ interface Props {
 export default function SimilarAlcoholsSection({
   alcoholId,
   alcoholName,
+  distilleryName,
   tags,
   showBottomBorder,
 }: Props) {
@@ -45,6 +55,9 @@ export default function SimilarAlcoholsSection({
     tags,
   );
   const alcohols = data?.alcohols ?? [];
+  // 대부분 증류소가 있어 받는 동안은 증류소 제목으로 두고, 태그 추천으로 넘어갈 때만 바꾼다
+  const showsDistillery = !data || !!data.distilleryId;
+  const title = titleSimilarSection(distilleryName, showsDistillery);
   const keyword = tags.join(' ');
   const moreHref = data?.distilleryId
     ? ROUTES.EXPLORE.WHISKEY_BY_DISTILLERY(data.distilleryId)
@@ -56,15 +69,13 @@ export default function SimilarAlcoholsSection({
 
   return (
     <section
-      aria-label="비슷한 위스키 추천"
+      aria-label={title}
       className={`pb-20 ${showBottomBorder ? 'border-b border-stroke-neutral-subtle' : ''}`}
     >
       {showList && (
         <>
           <div className="mx-20 flex items-center justify-between">
-            <h2 className="text-16 font-bold text-fg-neutral">
-              비슷한 위스키 추천
-            </h2>
+            <h2 className="text-16 font-bold text-fg-neutral">{title}</h2>
             <Link
               href={moreHref}
               onClick={() =>
