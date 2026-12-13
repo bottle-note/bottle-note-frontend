@@ -12,6 +12,7 @@ import {
 import PrimaryLinkButton from '@/components/ui/Button/PrimaryLinkButton';
 import useModalStore from '@/store/modalStore';
 import { ROUTES } from '@/constants/routes';
+import { toDistilleryLabel } from '@/components/domain/alcohol/distillery';
 import WhiskeyListItem from './WhiskeyListItem';
 import { ExploreSearchBar } from './ExploreSearchBar';
 import { useExploreFilters } from '../_hooks/useExploreFilters';
@@ -27,6 +28,15 @@ interface WhiskeyExplorerListProps {
 
 const ESTIMATED_WHISKEY_ITEM_HEIGHT = 177;
 const WHISKEY_LIST_OVERSCAN = 5;
+
+// 증류소 목록은 응답의 증류소 이름으로 안내하고, 아직 결과가 없으면 이름 없이 말한다
+const describeWhiskeyList = (
+  distilleryId: number | undefined,
+  distilleryName: string | undefined,
+) => {
+  if (!distilleryId) return '이름이나 플레이버 태그를 입력해 검색해보세요.';
+  return `${distilleryName ? toDistilleryLabel(distilleryName) : '같은 증류소'}의 위스키를 확인해보세요!`;
+};
 
 export const WhiskeyExplorerList = ({
   isSearchActive,
@@ -44,10 +54,12 @@ export const WhiskeyExplorerList = ({
   const { sortPresets, selectedSort, selectSort } = useExploreSort({
     tabId: WHISKEY_EXPLORE_TAB_ID,
   });
-  const { regionIds, category, ratingPreset } = useExploreFilters();
+  const { regionIds, distilleryId, category, ratingPreset } =
+    useExploreFilters();
   const searchConditionKey = JSON.stringify([
     category,
     regionIds,
+    distilleryId,
     ratingPreset?.id,
     debouncedKeyword,
     selectedSort.id,
@@ -70,6 +82,7 @@ export const WhiskeyExplorerList = ({
       'explore.alcohols',
       category || 'all',
       regionIds.join(',') || 'all',
+      distilleryId ?? 'all',
       ratingPreset?.id ?? 'all',
       debouncedKeyword,
       selectedSort.sortType,
@@ -81,6 +94,7 @@ export const WhiskeyExplorerList = ({
       return ExploreApi.getAlcohols({
         keyword: debouncedKeyword || undefined,
         regionIds: regionIds.length > 0 ? regionIds : undefined,
+        distilleryIds: distilleryId ? [distilleryId] : undefined,
         category: category || undefined,
         sortType: selectedSort.sortType,
         sortOrder: selectedSort.sortOrder,
@@ -188,7 +202,10 @@ export const WhiskeyExplorerList = ({
         isSearchActive={isSearchActive}
         onSearchActiveChange={handleSearchActiveChange}
         autoFocus={shouldFocusSearch}
-        description="이름이나 플레이버 태그를 입력해 검색해보세요."
+        description={describeWhiskeyList(
+          distilleryId,
+          alcohols[0]?.korDistillery,
+        )}
         filterTarget="whiskey"
         sortPresets={sortPresets}
         selectedSortId={selectedSort.id}

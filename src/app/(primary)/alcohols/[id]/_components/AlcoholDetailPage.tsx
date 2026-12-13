@@ -412,6 +412,7 @@ export default function AlcoholDetailPage({
         <SimilarAlcoholsSection
           alcoholId={data.alcohols.alcoholId}
           alcoholName={data.alcohols.korName}
+          distilleryName={data.alcohols.korDistillery}
           tags={similarTags}
           showBottomBorder={hasImportInfo}
         />

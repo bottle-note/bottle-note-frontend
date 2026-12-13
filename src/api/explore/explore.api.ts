@@ -62,6 +62,7 @@ export const ExploreApi = {
     const {
       keyword,
       regionIds,
+      distilleryIds,
       category,
       sortType,
       sortOrder,
@@ -75,6 +76,7 @@ export const ExploreApi = {
     const queryString = buildQueryParams({
       keyword,
       regionIds,
+      distilleryIds,
       category,
       sortType,
       sortOrder,
