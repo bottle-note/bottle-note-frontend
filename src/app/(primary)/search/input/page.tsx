@@ -1,12 +1,22 @@
 'use client';
 
+import { Suspense } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import SearchBar from '@/components/feature/Search/SearchBar';
 import RecentSearch from '@/components/feature/Search/RecentSearch';
 import { SearchHistoryService } from '@/lib/SearchHistoryService';
 import { ROUTES } from '@/constants/routes';
+
 export default function SearchInput() {
+  return (
+    <Suspense>
+      <SearchInputContent />
+    </Suspense>
+  );
+}
+
+function SearchInputContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnUrl = searchParams.get('returnUrl');

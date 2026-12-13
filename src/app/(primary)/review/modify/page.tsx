@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm, FormProvider } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -165,4 +165,10 @@ function ReviewModify() {
   );
 }
 
-export default ReviewModify;
+export default function ReviewModifyPage() {
+  return (
+    <Suspense>
+      <ReviewModify />
+    </Suspense>
+  );
+}

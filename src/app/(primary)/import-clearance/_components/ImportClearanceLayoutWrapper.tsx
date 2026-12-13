@@ -1,5 +1,6 @@
 'use client';
 
+import { Suspense } from 'react';
 import { ImportClearanceNavLayout } from './ImportClearanceNavLayout';
 
 export function ImportClearanceLayoutWrapper({
@@ -7,5 +8,9 @@ export function ImportClearanceLayoutWrapper({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return <ImportClearanceNavLayout>{children}</ImportClearanceNavLayout>;
+  return (
+    <Suspense>
+      <ImportClearanceNavLayout>{children}</ImportClearanceNavLayout>
+    </Suspense>
+  );
 }

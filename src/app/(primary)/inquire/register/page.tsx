@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import * as yup from 'yup';
@@ -21,6 +21,14 @@ import InquireForm from './_components/InquireForm';
 import InquireTypeSelector from './_components/InquireTypeSelector';
 
 export default function InquireRegister() {
+  return (
+    <Suspense>
+      <InquireRegisterContent />
+    </Suspense>
+  );
+}
+
+function InquireRegisterContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const paramsType =

@@ -1,10 +1,19 @@
 'use client';
 
+import { Suspense } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
 
 export default function ImageViewer() {
+  return (
+    <Suspense>
+      <ImageViewerContent />
+    </Suspense>
+  );
+}
+
+function ImageViewerContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const src = searchParams.get('src');
