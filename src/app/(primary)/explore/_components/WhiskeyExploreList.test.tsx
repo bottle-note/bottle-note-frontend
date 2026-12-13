@@ -91,13 +91,16 @@ jest.mock('@/components/ui/Button/PrimaryLinkButton', () => ({
 jest.mock('./ExploreSearchBar', () => ({
   ExploreSearchBar: ({
     mode,
+    description,
     onSearchActiveChange,
   }: {
     mode: string;
+    description: string;
     onSearchActiveChange: (active: boolean) => void;
   }) => (
     <div>
       <div data-testid="search-mode">{mode}</div>
+      <p>{description}</p>
       <button type="button" onClick={() => onSearchActiveChange(true)}>
         focus search
       </button>
@@ -250,6 +253,32 @@ describe('WhiskeyExplorerList realtime search', () => {
       size: 10,
       signal: controller.signal,
     });
+  });
+
+  it('증류소 목록은 결과의 증류소 이름으로 안내한다', () => {
+    mockUsePaginatedQuery.mockReturnValue({
+      data: [
+        { data: { items: [{ alcoholId: 1, korDistillery: '글렌피딕' }] } },
+      ],
+      isLoading: false,
+      isFetching: false,
+      isFetchingNextPage: false,
+      isPlaceholderData: false,
+      hasNextPage: true,
+      targetRef: { current: null },
+      error: null,
+    });
+
+    render(
+      <WhiskeyExplorerList
+        isSearchActive={false}
+        onSearchActiveChange={jest.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByText('글렌피딕 증류소의 위스키를 확인해보세요!'),
+    ).toBeInTheDocument();
   });
 
   it('viewer가 변경되면 개인화 목록에 별도 query key를 사용한다', () => {

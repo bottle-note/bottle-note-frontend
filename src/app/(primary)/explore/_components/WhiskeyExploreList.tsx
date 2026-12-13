@@ -27,6 +27,15 @@ interface WhiskeyExplorerListProps {
 const ESTIMATED_WHISKEY_ITEM_HEIGHT = 177;
 const WHISKEY_LIST_OVERSCAN = 5;
 
+// 증류소 목록은 응답의 증류소 이름으로 안내하고, 아직 결과가 없으면 이름 없이 말한다
+const describeWhiskeyList = (
+  distilleryId: number | undefined,
+  distilleryName: string | undefined,
+) => {
+  if (!distilleryId) return '이름이나 플레이버 태그를 입력해 검색해보세요.';
+  return `${distilleryName ?? '같은'} 증류소의 위스키를 확인해보세요!`;
+};
+
 export const WhiskeyExplorerList = ({
   isSearchActive,
   onSearchActiveChange,
@@ -182,7 +191,10 @@ export const WhiskeyExplorerList = ({
         isSearchActive={isSearchActive}
         onSearchActiveChange={handleSearchActiveChange}
         autoFocus={shouldFocusSearch}
-        description="이름이나 플레이버 태그를 입력해 검색해보세요."
+        description={describeWhiskeyList(
+          distilleryId,
+          alcohols[0]?.korDistillery,
+        )}
         filterTarget="whiskey"
         sortPresets={sortPresets}
         selectedSortId={selectedSort.id}
