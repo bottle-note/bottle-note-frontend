@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
@@ -27,6 +27,14 @@ import LogoWhite from 'public/bottle_note_logo_white.svg';
 const LOGIN_HISTORY_STATE_KEY = '__bottleNoteLogin';
 
 export default function Login() {
+  return (
+    <Suspense>
+      <LoginContent />
+    </Suspense>
+  );
+}
+
+function LoginContent() {
   const router = useRouter();
   const [returnToParam] = useStatefulSearchParams<string | null>('returnTo');
   const [requiredParam] = useStatefulSearchParams<string | null>(

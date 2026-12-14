@@ -1,6 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, {
+  Suspense,
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+} from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm, FormProvider } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -265,4 +271,10 @@ function ReviewRegister() {
   );
 }
 
-export default ReviewRegister;
+export default function ReviewRegisterPage() {
+  return (
+    <Suspense>
+      <ReviewRegister />
+    </Suspense>
+  );
+}

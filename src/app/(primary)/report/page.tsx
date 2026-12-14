@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import * as yup from 'yup';
@@ -46,6 +46,14 @@ const getSchemaByType = (reportType: ReportType) => {
 };
 
 export default function Report() {
+  return (
+    <Suspense>
+      <ReportContent />
+    </Suspense>
+  );
+}
+
+function ReportContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { handleModalState, handleCloseModal } = useModalStore();

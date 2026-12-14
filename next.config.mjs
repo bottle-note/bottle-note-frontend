@@ -15,9 +15,6 @@ const nextConfig = {
     NEXT_PUBLIC_BUILD_TIME: buildTime,
   },
   reactStrictMode: false,
-  experimental: {
-    missingSuspenseWithCSRBailout: false,
-  },
   // 개발·프리뷰는 페이지 메타가 index를 지정해도 색인되지 않게 응답 헤더로 막는다.
   async headers() {
     if (process.env.NEXT_PUBLIC_DEPLOY_ENV === 'production') return [];

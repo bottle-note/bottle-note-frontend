@@ -167,8 +167,11 @@
 
     /* Header heights */
     --header-height: 20px;
-    --header-height-with-safe: calc(
-      var(--header-height) + var(--safe-area-top)
+    /* 시스템 바가 있으면 그 자체가 위쪽 여백 역할을 하므로 바로 아래에는 8px만 둔다. */
+    --header-gap-below-system-bar: 8px;
+    --header-height-with-safe: max(
+      var(--header-height),
+      calc(var(--safe-area-top) + var(--header-gap-below-system-bar))
     );
 
     /* Component heights */

@@ -1,5 +1,6 @@
 'use client';
 
+import { Suspense } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
@@ -15,6 +16,14 @@ import InquireTable from '@/app/(primary)/inquire/_components/InquireTable';
 import { INQUIRE_TYPE } from '@/constants/Inquire';
 
 export default function Inquire() {
+  return (
+    <Suspense>
+      <InquireContent />
+    </Suspense>
+  );
+}
+
+function InquireContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const paramsType =

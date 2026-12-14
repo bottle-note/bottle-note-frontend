@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -23,6 +23,14 @@ import TimelineFull from '@/components/domain/history/TimelineFull';
 import HistoryFilterModal from './_components/filter/HistoryFilterModal';
 
 export default function History() {
+  return (
+    <Suspense>
+      <HistoryContent />
+    </Suspense>
+  );
+}
+
+function HistoryContent() {
   const queryClient = useQueryClient();
   const { isLoggedIn, user } = useAuthSession();
   useRequireLogin();

@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useEffect, useLayoutEffect } from 'react';
+import { ReactNode, Suspense, useEffect, useLayoutEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useAuthSession } from '@/hooks/auth/useAuthSession';
 import { trackLoginHistory } from '@/utils/loginHistory';
@@ -12,15 +12,27 @@ interface Props {
   children: ReactNode;
 }
 
+// 앱 전체를 감싸는 곳에서 useSearchParams를 쓰면 모든 정적 페이지가 클라이언트 렌더링으로 빠진다.
+// 쿼리만 바뀌는 이동은 Suspense 안의 이 컴포넌트가 기록한다.
+function SearchParamsHistoryTracker() {
+  const searchParams = useSearchParams();
+
+  useLayoutEffect(() => {
+    trackLoginHistory();
+  }, [searchParams]);
+
+  return null;
+}
+
 export function AuthProvider({ children }: Props) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const { isLoading, isLoggedIn } = useAuthSession();
 
   // 로그인 페이지의 effect보다 먼저 현재 히스토리 위치를 확인한다.
+  // 쿼리 기록과 겹쳐 호출돼도 trackLoginHistory가 같은 위치는 건너뛴다.
   useLayoutEffect(() => {
     trackLoginHistory();
-  }, [pathname, searchParams]);
+  }, [pathname]);
 
   useEffect(() => {
     const handlePageShow = (event: PageTransitionEvent) => {
@@ -51,5 +63,12 @@ export function AuthProvider({ children }: Props) {
     consumeLoginContext();
   }, [pathname, isLoading, isLoggedIn]);
 
-  return <>{children}</>;
+  return (
+    <>
+      <Suspense fallback={null}>
+        <SearchParamsHistoryTracker />
+      </Suspense>
+      {children}
+    </>
+  );
 }

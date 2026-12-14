@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { ListFilter } from 'lucide-react';
 import {
   CURATION_V2_SORT_TYPES,
@@ -63,6 +63,14 @@ const hasPairingPayload = (item: CurationV2FeedItem) =>
   );
 
 export default function CurationPage() {
+  return (
+    <Suspense>
+      <CurationContent />
+    </Suspense>
+  );
+}
+
+function CurationContent() {
   const {
     isLoggedIn,
     isLoading: isAuthLoading,
