@@ -92,7 +92,11 @@ function TastingEventDetail({ event }: { event: TastingEventDetailItem }) {
         shouldShowCta ? STICKY_BOTTOM_CTA_PADDING_CLASS : 'pb-32'
       }`}
     >
-      <CurationDetailHeader title={event.name} onBack={() => router.back()} />
+      <CurationDetailHeader
+        title={event.name}
+        onBack={() => router.back()}
+        shareItem={event}
+      />
 
       {/* 상단 */}
       <section className="relative h-240 w-full overflow-hidden bg-bg-neutral-weak">
@@ -264,6 +268,7 @@ function CurationDetail({
       <CurationDetailHeader
         title={curation.name}
         onBack={() => router.back()}
+        shareItem={curation}
       />
 
       <section className="relative h-240 w-full overflow-hidden bg-bg-neutral-weak">

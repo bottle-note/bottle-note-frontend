@@ -15,6 +15,8 @@ interface ShareDropdownProps {
   onClose: () => void;
   config: ShareConfig;
   onShare?: (channel: ShareChannel, success: boolean) => void;
+  /** 웹 공유 시트 제목. 앱에서는 OS 공유 시트를 쓰므로 보이지 않는다. */
+  title?: string;
 }
 
 export default function ShareDropdown({
@@ -22,6 +24,7 @@ export default function ShareDropdown({
   onClose,
   config,
   onShare,
+  title = '공유하기',
 }: ShareDropdownProps) {
   const { handleModalState } = useModalStore();
   const [showFallback, setShowFallback] = useState(false);
@@ -200,7 +203,7 @@ export default function ShareDropdown({
       handleClose={onClose}
       options={options}
       handleOptionSelect={handleOptionSelect}
-      title="공유하기"
+      title={title}
     />
   );
 }
