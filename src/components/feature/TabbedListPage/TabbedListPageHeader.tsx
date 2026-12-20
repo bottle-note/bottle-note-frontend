@@ -23,15 +23,6 @@ interface TabbedListPageSearchContextValue {
 const TabbedListPageSearchContext =
   createContext<TabbedListPageSearchContextValue | null>(null);
 
-// 검색창을 책갈피 탭과 같은 고정 영역에 붙이는 자리. 헤더 밖에서는 undefined다.
-const TabbedListPageSearchSlotContext = createContext<
-  HTMLElement | null | undefined
->(undefined);
-
-export function useTabbedListPageSearchSlot() {
-  return useContext(TabbedListPageSearchSlotContext);
-}
-
 interface TabbedListPageHeaderProps<T extends TabItem> {
   tabList: readonly T[];
   currentTab: T;
@@ -61,7 +52,6 @@ export default function TabbedListPageHeader<T extends TabItem>({
 }: TabbedListPageHeaderProps<T>) {
   const { setNavbarSuppressed } = useNavLayout();
   const [isSearchActive, setIsSearchActive] = useState(false);
-  const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null);
   const {
     currentTab: activeTab,
     refs,
@@ -98,44 +88,36 @@ export default function TabbedListPageHeader<T extends TabItem>({
 
   return (
     <TabbedListPageSearchContext.Provider value={searchContextValue}>
-      <TabbedListPageSearchSlotContext.Provider value={searchSlot}>
-        <div data-testid="tabbed-list-page" data-search-active={isSearchActive}>
-          {/* 시스템 바 자리는 숨거나 스크롤되는 로고 헤더가 아니라 이 칸이 늘 차지한다.
-              헤더가 사라져도 아래 고정 영역과 목록이 함께 밀려 첫 항목이 가려지지 않는다. */}
-          <div
-            aria-hidden
-            data-testid="tabbed-list-safe-area"
-            className="sticky top-0 z-20 h-[var(--safe-area-top)] bg-bg-layer-default"
+      <div data-testid="tabbed-list-page" data-search-active={isSearchActive}>
+        {/* 시스템 바 자리는 숨거나 스크롤되는 로고 헤더가 아니라 이 칸이 늘 차지한다.
+            헤더가 사라져도 sticky 탭·검색창과 목록이 함께 밀려 첫 항목이 가려지지 않는다. */}
+        <div
+          aria-hidden
+          data-testid="tabbed-list-safe-area"
+          className="sticky top-0 z-20 h-[var(--safe-area-top)] bg-bg-layer-default"
+        />
+        <AutoHideLogoHeader
+          isVisible={!isSearchActive}
+          sticky={false}
+          reservesSafeArea={false}
+        />
+        <div
+          data-testid="tabbed-list-bookmark"
+          className="sticky top-[var(--safe-area-top)] z-10 bg-bg-layer-default"
+        >
+          <Tab
+            variant="bookmark"
+            tabList={[...tabList]}
+            handleTab={onTabChange}
+            currentTab={activeTab}
+            scrollContainerRef={refs.scrollContainerRef}
+            registerTab={registerTab}
           />
-          <AutoHideLogoHeader
-            isVisible={!isSearchActive}
-            sticky={false}
-            reservesSafeArea={false}
-          />
-          <div
-            data-testid="tabbed-list-sticky-area"
-            className="sticky top-[var(--safe-area-top)] z-10"
-          >
-            <div
-              data-testid="tabbed-list-bookmark"
-              className="relative z-[1] bg-bg-layer-default"
-            >
-              <Tab
-                variant="bookmark"
-                tabList={[...tabList]}
-                handleTab={onTabChange}
-                currentTab={activeTab}
-                scrollContainerRef={refs.scrollContainerRef}
-                registerTab={registerTab}
-              />
-            </div>
-            <div ref={setSearchSlot} data-testid="tabbed-list-search-slot" />
-          </div>
-          {typeof children === 'function'
-            ? children(searchContextValue)
-            : children}
         </div>
-      </TabbedListPageSearchSlotContext.Provider>
+        {typeof children === 'function'
+          ? children(searchContextValue)
+          : children}
+      </div>
     </TabbedListPageSearchContext.Provider>
   );
 }

@@ -4,6 +4,7 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
 } from 'react';
 import {
   type InfiniteData,
@@ -32,7 +33,6 @@ import { useExploreFilters } from '../_hooks/useExploreFilters';
 import { useExploreSearch } from '../_hooks/useExploreSearch';
 import { useExploreSort } from '../_hooks/useExploreSort';
 import { useScrollToTopOnSearchChange } from '../_hooks/useScrollToTopOnSearchChange';
-import { useDocumentOffsetTop } from '../_hooks/useDocumentOffsetTop';
 import { REVIEW_EXPLORE_TAB_ID } from '../_constants/exploreTabs';
 
 interface ReviewExplorerListProps {
@@ -130,7 +130,7 @@ export const ReviewExplorerList = ({
   const listRef = useRef<HTMLDivElement>(null);
   const isMountedRef = useRef(true);
   const pendingLikesRef = useRef(new Map<number, PendingReviewLike>());
-  const listOffset = useDocumentOffsetTop(listRef);
+  const [listOffset, setListOffset] = useState(0);
   const getItemKey = useCallback(
     (index: number) => reviews[index]?.reviewId ?? index,
     [reviews],
@@ -147,6 +147,25 @@ export const ReviewExplorerList = ({
     scrollMargin: listOffset,
     useFlushSync: false,
   });
+
+  useLayoutEffect(() => {
+    const updateListOffset = () => {
+      if (!listRef.current) return;
+
+      const nextOffset =
+        listRef.current.getBoundingClientRect().top + window.scrollY;
+      setListOffset((currentOffset) =>
+        Math.abs(currentOffset - nextOffset) < 1 ? currentOffset : nextOffset,
+      );
+    };
+
+    updateListOffset();
+    window.addEventListener('resize', updateListOffset);
+
+    return () => {
+      window.removeEventListener('resize', updateListOffset);
+    };
+  }, [debouncedKeyword, ratingPreset?.id, selectedSort.id]);
 
   useLayoutEffect(
     () => () => {

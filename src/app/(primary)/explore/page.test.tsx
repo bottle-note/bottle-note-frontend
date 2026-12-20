@@ -102,10 +102,9 @@ describe('ExplorePage scroll header', () => {
       'data-visible',
       'true',
     );
-    const stickyArea = screen.getByTestId('tabbed-list-sticky-area');
-    expect(stickyArea).toHaveClass('sticky', 'top-[var(--safe-area-top)]');
-    expect(stickyArea).toContainElement(
-      screen.getByTestId('tabbed-list-bookmark'),
+    expect(screen.getByTestId('tabbed-list-bookmark')).toHaveClass(
+      'sticky',
+      'top-[var(--safe-area-top)]',
     );
     expect(screen.getByTestId('explore-tabs')).toBeInTheDocument();
   });

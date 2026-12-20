@@ -67,7 +67,7 @@ export default function ImportClearanceFilter({
     <>
       <StickySearchBar
         testId="import-clearance-search-bar"
-        containerClassName="px-20 pt-5"
+        containerClassName="-mx-16 px-16 pt-5"
         isSearchActive={isSearchActive}
         onSearchActiveChange={onSearchActiveChange}
         onValueChange={onKeywordChange}
