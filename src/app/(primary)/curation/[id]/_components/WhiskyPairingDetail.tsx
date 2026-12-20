@@ -18,7 +18,11 @@ export function WhiskyPairingDetail({ pairing }: WhiskyPairingDetailProps) {
 
   return (
     <div className="min-h-safe-screen bg-bg-layer-default pb-32 text-fg-neutral">
-      <CurationDetailHeader title={pairing.name} onBack={() => router.back()} />
+      <CurationDetailHeader
+        title={pairing.name}
+        onBack={() => router.back()}
+        shareItem={pairing}
+      />
 
       <section className="relative h-240 w-full overflow-hidden bg-bg-neutral-weak">
         <BaseImage

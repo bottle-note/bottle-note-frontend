@@ -61,7 +61,11 @@ export function ProgramDetail({ program }: ProgramDetailProps) {
         registrationUrl ? STICKY_BOTTOM_CTA_PADDING_CLASS : 'pb-32'
       }`}
     >
-      <CurationDetailHeader title={program.name} onBack={() => router.back()} />
+      <CurationDetailHeader
+        title={program.name}
+        onBack={() => router.back()}
+        shareItem={program}
+      />
 
       <section className="relative h-240 w-full overflow-hidden bg-bg-neutral-weak">
         <BaseImage

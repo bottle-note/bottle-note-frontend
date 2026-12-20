@@ -1,5 +1,5 @@
 // 공유 콘텐츠 타입
-export type ShareContentType = 'review' | 'whisky' | 'event';
+export type ShareContentType = 'review' | 'whisky' | 'event' | 'curation';
 
 // 공유 채널
 export type ShareChannel = 'kakao' | 'link' | 'native';
