@@ -21,7 +21,7 @@ export default function ImporterFilter({
   return (
     <StickySearchBar
       testId="importer-search-bar"
-      containerClassName="-mx-20 px-20 pt-5"
+      containerClassName="px-20 pt-5"
       isSearchActive={isSearchActive}
       onSearchActiveChange={onSearchActiveChange}
       onValueChange={onKeywordChange}

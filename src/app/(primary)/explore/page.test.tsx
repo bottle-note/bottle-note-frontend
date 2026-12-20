@@ -102,11 +102,24 @@ describe('ExplorePage scroll header', () => {
       'data-visible',
       'true',
     );
-    expect(screen.getByTestId('tabbed-list-bookmark')).toHaveClass(
-      'sticky',
-      'top-[var(--safe-area-top)]',
+    const stickyArea = screen.getByTestId('tabbed-list-sticky-area');
+    expect(stickyArea).toHaveClass('sticky', 'top-[var(--safe-area-top)]');
+    expect(stickyArea).toContainElement(
+      screen.getByTestId('tabbed-list-bookmark'),
     );
     expect(screen.getByTestId('explore-tabs')).toBeInTheDocument();
+  });
+
+  it('검색으로 로고가 숨어도 시스템 바 자리는 문서 흐름 안에 남아 첫 항목을 밀어 둔다', () => {
+    render(<ExplorePage />);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'focus review search' }),
+    );
+
+    const safeArea = screen.getByTestId('tabbed-list-safe-area');
+    expect(safeArea).toHaveClass('sticky', 'top-0', 'h-[var(--safe-area-top)]');
+    expect(safeArea).not.toHaveClass('fixed-content');
   });
 
   it('리뷰 검색 focus도 헤더를 접고 Navbar를 suppression한다', () => {

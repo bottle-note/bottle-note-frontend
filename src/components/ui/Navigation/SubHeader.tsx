@@ -185,11 +185,14 @@ const HeaderProfile = () => {
 interface SubHeaderMainProps {
   children?: ReactNode;
   bgColor?: string;
+  /** 화면 골격이 시스템 바 자리를 따로 비워 두면 false로 헤더 높이만 차지한다. */
+  reservesSafeArea?: boolean;
 }
 
 function SubHeaderMain({
   children,
   bgColor = 'bg-bg-layer-default',
+  reservesSafeArea = true,
 }: SubHeaderMainProps) {
   let leftComponent = null;
   let centerComponent = null;
@@ -211,7 +214,9 @@ function SubHeaderMain({
 
   return (
     <div
-      className={`${bgColor} flex items-center w-full px-17 pb-15 pt-safe-header`}
+      className={`${bgColor} flex items-center w-full px-17 pb-15 ${
+        reservesSafeArea ? 'pt-safe-header' : 'pt-[var(--header-height)]'
+      }`}
     >
       <div className="flex-1 flex items-center min-w-0">{leftComponent}</div>
       <div className="flex-1 flex justify-center items-center min-w-0">

@@ -173,8 +173,6 @@
 
     /* Component heights */
     --search-bar-height: 56px;
-    /* 탭 목록 화면의 검색창은 sticky 책갈피 바로 아래에 붙는다. BookmarkTab의 TAB_HEIGHT와 같아야 한다. */
-    --bookmark-tab-height: 32px;
 
     /* Navbar (px 단위 통일): 화면 하단에 붙고 safe area만큼 아래로 늘어난다 */
     --navbar-height: 64px;

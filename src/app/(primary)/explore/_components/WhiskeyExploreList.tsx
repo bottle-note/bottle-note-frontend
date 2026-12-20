@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { ExploreApi } from '@/api/explore/explore.api';
@@ -19,6 +19,7 @@ import { useExploreFilters } from '../_hooks/useExploreFilters';
 import { useExploreSearch } from '../_hooks/useExploreSearch';
 import { useExploreSort } from '../_hooks/useExploreSort';
 import { useScrollToTopOnSearchChange } from '../_hooks/useScrollToTopOnSearchChange';
+import { useDocumentOffsetTop } from '../_hooks/useDocumentOffsetTop';
 import { WHISKEY_EXPLORE_TAB_ID } from '../_constants/exploreTabs';
 
 interface WhiskeyExplorerListProps {
@@ -132,7 +133,7 @@ export const WhiskeyExplorerList = ({
   const showInquireButton =
     isEmpty || (!shouldGateGuestList && hasReachedEnd && alcoholCount > 0);
   const listRef = useRef<HTMLDivElement>(null);
-  const [listOffset, setListOffset] = useState(0);
+  const listOffset = useDocumentOffsetTop(listRef);
   const getItemKey = useCallback(
     (index: number) => alcohols[index]?.alcoholId ?? index,
     [alcohols],
@@ -145,25 +146,6 @@ export const WhiskeyExplorerList = ({
     scrollMargin: listOffset,
     useFlushSync: false,
   });
-
-  useLayoutEffect(() => {
-    const updateListOffset = () => {
-      if (!listRef.current) return;
-
-      const nextOffset =
-        listRef.current.getBoundingClientRect().top + window.scrollY;
-      setListOffset((currentOffset) =>
-        Math.abs(currentOffset - nextOffset) < 1 ? currentOffset : nextOffset,
-      );
-    };
-
-    updateListOffset();
-    window.addEventListener('resize', updateListOffset);
-
-    return () => {
-      window.removeEventListener('resize', updateListOffset);
-    };
-  }, []);
 
   // 검색 바로가기로 들어와 포커스한 뒤에는 표시를 지워, 상세에서 뒤로 돌아왔을 때 다시 포커스하지 않는다
   const handleSearchActiveChange = (active: boolean) => {

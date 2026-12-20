@@ -64,7 +64,7 @@ export const ExploreSearchBar = ({
     <>
       <StickySearchBar
         testId="explore-search-bar"
-        containerClassName="-mx-16 px-16 pt-5"
+        containerClassName="px-20 pt-5"
         isSearchActive={isSearchActive}
         onSearchActiveChange={onSearchActiveChange}
         description={description}
