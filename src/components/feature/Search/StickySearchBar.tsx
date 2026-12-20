@@ -1,6 +1,8 @@
 'use client';
 
+import { createPortal } from 'react-dom';
 import { CircleHelp } from 'lucide-react';
+import { useTabbedListPageSearchSlot } from '@/components/feature/TabbedListPage/TabbedListPageHeader';
 import { useNavLayout } from '@/components/ui/Layout/NavLayout';
 import { cn } from '@/lib/utils';
 import UnderlineSearchBar, {
@@ -26,14 +28,15 @@ export default function StickySearchBar({
   ...searchBarProps
 }: StickySearchBarProps) {
   const { isNavigationVisible } = useNavLayout();
+  const searchSlot = useTabbedListPageSearchSlot();
   const shouldShowSearchBar = isSearchActive || isNavigationVisible;
 
-  return (
+  const searchBar = (
     <section
       data-testid={testId}
       data-visible={shouldShowSearchBar}
       className={cn(
-        'scroll-navigation-motion sticky top-[calc(var(--safe-area-top)+var(--bookmark-tab-height))] z-[9] bg-bg-layer-default text-fg-neutral transition-[transform,opacity]',
+        'scroll-navigation-motion relative bg-bg-layer-default text-fg-neutral transition-[transform,opacity]',
         shouldShowSearchBar
           ? 'pointer-events-auto translate-y-0 opacity-100'
           : 'pointer-events-none -translate-y-full opacity-0',
@@ -61,4 +64,9 @@ export default function StickySearchBar({
       </article>
     </section>
   );
+
+  // 탭 목록 화면에서는 책갈피 탭과 한 고정 영역에 붙여, 위치를 탭 높이로 따로 계산하지 않는다.
+  if (searchSlot === undefined) return searchBar;
+  if (searchSlot === null) return null;
+  return createPortal(searchBar, searchSlot);
 }

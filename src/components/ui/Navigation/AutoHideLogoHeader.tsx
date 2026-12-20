@@ -10,6 +10,7 @@ interface AutoHideLogoHeaderProps {
   sticky?: boolean;
   className?: string;
   title?: string;
+  reservesSafeArea?: boolean;
 }
 
 export default function AutoHideLogoHeader({
@@ -17,6 +18,7 @@ export default function AutoHideLogoHeader({
   sticky = true,
   className,
   title,
+  reservesSafeArea = true,
 }: AutoHideLogoHeaderProps) {
   const { isNavigationVisible } = useNavLayout();
   const shouldShowHeader = isVisible ?? isNavigationVisible;
@@ -41,7 +43,7 @@ export default function AutoHideLogoHeader({
         className,
       )}
     >
-      <SubHeader>
+      <SubHeader reservesSafeArea={reservesSafeArea}>
         <SubHeader.Left>
           <SubHeader.Logo />
         </SubHeader.Left>

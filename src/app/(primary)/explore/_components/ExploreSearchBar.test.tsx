@@ -125,12 +125,7 @@ describe('ExploreSearchBar', () => {
     const { rerender } = render(<ExploreSearchBar {...props} />);
 
     const searchBar = screen.getByTestId('explore-search-bar');
-    expect(searchBar).toHaveClass(
-      'sticky',
-      'top-[calc(var(--safe-area-top)+var(--bookmark-tab-height))]',
-      'translate-y-0',
-      'opacity-100',
-    );
+    expect(searchBar).toHaveClass('translate-y-0', 'opacity-100');
 
     mockUseNavLayout.mockReturnValue({ isNavigationVisible: false });
     rerender(<ExploreSearchBar {...props} />);
