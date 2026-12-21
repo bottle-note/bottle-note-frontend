@@ -267,7 +267,7 @@ it('같은 증류소 위스키가 있으면 증류소 제목으로 그것만 보
   renderPage({ isLoggedIn: false });
 
   const similar = await screen.findByRole('region', {
-    name: '스프링뱅크 증류소의 다른 위스키',
+    name: '스프링뱅크의 다른 위스키',
   });
   await within(similar).findByText('스프링뱅크 12년');
   const names = within(similar)
