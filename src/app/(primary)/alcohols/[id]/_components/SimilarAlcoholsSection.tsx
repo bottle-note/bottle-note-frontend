@@ -11,10 +11,7 @@ import { useHorizontalWheelScroll } from '@/hooks/useHorizontalWheelScroll';
 import type { Alcohol } from '@/api/alcohol/types';
 import type { ExploreAlcohol } from '@/api/explore/types';
 import { similarEntryHref } from '@/app/(custom)/bartender-note/_components/similarEntry';
-import {
-  isKnownDistillery,
-  toDistilleryLabel,
-} from '@/components/domain/alcohol/distillery';
+import { isKnownDistillery } from '@/components/domain/alcohol/distillery';
 import { useDetailSimilarAlcohols } from './useDetailSimilarAlcohols';
 
 /** 둘러보기 응답을 홈 카드(AlcoholItem)가 받는 모양으로 바꾼다. */
@@ -35,7 +32,7 @@ const titleSimilarSection = (
   showsDistillery: boolean,
 ) =>
   showsDistillery
-    ? `${toDistilleryLabel(distilleryName)}의 다른 위스키`
+    ? `${distilleryName.replace(/\s*증류소$/, '')}의 다른 위스키`
     : '비슷한 위스키 추천';
 
 interface Props {
