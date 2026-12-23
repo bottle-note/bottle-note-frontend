@@ -144,10 +144,9 @@ export function RequestConfirmation({
         </Button>
       }
     >
-      <h1 className="text-22 font-bold">이 위스키를 요청할까요?</h1>
-      <p className="mt-8 text-15 text-fg-neutral-muted">
-        사진과 라벨 정보를 확인해 주세요.
-      </p>
+      <h1 className="whitespace-nowrap text-22 font-bold">
+        이 위스키를 요청할까요?
+      </h1>
       <LabelInfo
         label={label}
         photoUrl={photoUrl}
@@ -182,7 +181,6 @@ export default function ScanResult({
     return (
       <ScanLayout
         title="검색 결과"
-        remaining={remaining}
         onClose={onClose}
         actions={
           <>
@@ -199,15 +197,15 @@ export default function ScanResult({
       >
         <div className="my-auto flex flex-col items-center gap-20 text-center">
           {product && <ProductPhoto product={product} size={232} />}
-          <div>
+          <div className="max-w-full">
             <h1 className="break-words text-22 font-bold">
               {name || '위스키를 찾을 수 없어요'}
             </h1>
-            <p className="mt-8 text-15 text-fg-neutral-muted">
-              {product
-                ? product.engName
-                : '상세 정보가 없어 이름으로 다시 찾을 수 있어요.'}
-            </p>
+            {product?.engName && (
+              <p className="mt-8 break-words text-15 text-fg-neutral-muted">
+                {product.engName}
+              </p>
+            )}
           </div>
         </div>
       </ScanLayout>
@@ -231,7 +229,6 @@ export default function ScanResult({
   return (
     <ScanLayout
       title="검색 결과"
-      remaining={remaining}
       onClose={onClose}
       actions={
         <>
@@ -242,10 +239,9 @@ export default function ScanResult({
     >
       {result.outcome === 'CANDIDATES' ? (
         <>
-          <h1 className="text-22 font-bold">어떤 위스키인가요?</h1>
-          <p className="mb-12 mt-8 text-15 text-fg-neutral-muted">
-            라벨의 이름과 연산을 비교해 보세요.
-          </p>
+          <h1 className="whitespace-nowrap text-22 font-bold">
+            어떤 위스키인가요?
+          </h1>
           {result.candidates.map((product) => (
             <Candidate
               key={product.alcoholId}
@@ -256,10 +252,9 @@ export default function ScanResult({
         </>
       ) : (
         <>
-          <h1 className="text-22 font-bold">일치하는 위스키가 없어요</h1>
-          <p className="mt-8 text-15 text-fg-neutral-muted">
-            라벨에서 읽은 정보예요.
-          </p>
+          <h1 className="whitespace-nowrap text-22 font-bold">
+            일치하는 위스키가 없어요
+          </h1>
           <LabelInfo
             label={label}
             photoUrl={photoUrl}

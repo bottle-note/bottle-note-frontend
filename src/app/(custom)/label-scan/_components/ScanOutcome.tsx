@@ -20,6 +20,7 @@ interface Props {
   onCapture: () => void;
   onAlbum: () => void;
   onReturnToEntry: () => void;
+  onRetry: () => void;
   onClose: () => void;
 }
 
@@ -45,6 +46,7 @@ export default function ScanOutcome({
   onCapture,
   onAlbum,
   onReturnToEntry,
+  onRetry,
   onClose,
 }: Props) {
   const router = useRouter();
@@ -138,7 +140,7 @@ export default function ScanOutcome({
       onSelect={(alcoholId) => router.push(ROUTES.ALCOHOL.DETAIL(alcoholId))}
       onSearch={(name) => router.push(ROUTES.EXPLORE.WHISKEY_SEARCH(name))}
       onRequest={() => setStep('confirm')}
-      onRetry={onReturnToEntry}
+      onRetry={onRetry}
       onClose={onClose}
     />
   );
