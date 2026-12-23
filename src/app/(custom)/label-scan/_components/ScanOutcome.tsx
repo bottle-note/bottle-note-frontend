@@ -2,8 +2,10 @@
 
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { VisionApi } from '@/api/vision/vision.api';
 import type { VisionAnalysis } from '@/api/vision/types';
+import { rememberScanResult } from '@/components/domain/label-scan/scanNavigation';
 import { ROUTES } from '@/constants/routes';
 import { getAuthSnapshot } from '@/lib/auth/session-store';
 import useModalStore from '@/store/modalStore';
@@ -13,6 +15,11 @@ import ScanResult, { RequestConfirmation } from './ScanResult';
 import { endSessionIfUnauthorized } from './scanErrors';
 
 interface Props {
+  userId: number;
+  initialTop?: number;
+  restoring?: boolean;
+  checkingQuota?: boolean;
+  onRefresh?: () => void;
   analysis: VisionAnalysis;
   photoUrl: string | null;
   onPhotoError: () => void;
@@ -39,6 +46,11 @@ const showAlert = (mainText: string, subText = '') =>
     .handleModalState({ isShowModal: true, type: 'ALERT', mainText, subText });
 
 export default function ScanOutcome({
+  userId,
+  initialTop,
+  restoring,
+  checkingQuota,
+  onRefresh,
   analysis,
   photoUrl,
   onPhotoError,
@@ -50,6 +62,16 @@ export default function ScanOutcome({
   onClose,
 }: Props) {
   const router = useRouter();
+  const client = useQueryClient();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scroll, setScroll] = useState({
+    initialTop,
+    animate: initialTop !== undefined,
+  });
+  const openConfirmation = () => {
+    setScroll({ initialTop: scrollRef.current?.scrollTop, animate: false });
+    setStep('confirm');
+  };
   const [step, setStep] = useState<'result' | 'confirm' | 'registered'>(
     'result',
   );
@@ -128,18 +150,36 @@ export default function ScanOutcome({
     );
   }
 
+  const registrationAvailable = analysis.registrationAvailable && !isRejected;
+  const registrationRequested =
+    analysis.registrationRequested || isJustRequested;
+  const openDetail = (detailId: number) => {
+    rememberScanResult(client, {
+      userId,
+      detailId,
+      analysis: { ...analysis, registrationAvailable, registrationRequested },
+      scrollTop: scrollRef.current?.scrollTop ?? 0,
+      remaining,
+    });
+    router.push(ROUTES.ALCOHOL.DETAIL(detailId));
+  };
+
   return (
     <ScanResult
+      scroll={{ ref: scrollRef, ...scroll }}
+      restoring={restoring}
+      checkingQuota={checkingQuota}
+      onRefresh={onRefresh}
       result={getProductResult(analysis)}
       label={analysis.label}
       photoUrl={photoUrl}
       onPhotoError={onPhotoError}
       remaining={remaining}
-      registrationAvailable={analysis.registrationAvailable && !isRejected}
-      registrationRequested={analysis.registrationRequested || isJustRequested}
-      onSelect={(alcoholId) => router.push(ROUTES.ALCOHOL.DETAIL(alcoholId))}
+      registrationAvailable={registrationAvailable}
+      registrationRequested={registrationRequested}
+      onSelect={openDetail}
       onSearch={(name) => router.push(ROUTES.EXPLORE.WHISKEY_SEARCH(name))}
-      onRequest={() => setStep('confirm')}
+      onRequest={openConfirmation}
       onRetry={onRetry}
       onClose={onClose}
     />

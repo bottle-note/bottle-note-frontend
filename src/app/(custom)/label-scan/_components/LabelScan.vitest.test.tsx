@@ -4,6 +4,7 @@ import {
   act,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
 } from '@testing-library/react';
@@ -14,6 +15,7 @@ import {
   resetAuthSessionForTest,
   setAuthenticatedSession,
 } from '@/lib/auth/session-store';
+import { useScanDetailEntry } from '@/components/domain/label-scan/scanNavigation';
 import useModalStore from '@/store/modalStore';
 import LabelScan from './LabelScan';
 
@@ -536,6 +538,161 @@ describe('라벨 스캔', () => {
       return renderScan();
     };
     const savedPhoto = () => screen.queryByAltText('선택한 라벨 사진');
+
+    const visitDetail = async (client: QueryClient, candidates = false) => {
+      handlers.analyses = ok({
+        ...analysis,
+        ...(candidates && {
+          outcome: 'CANDIDATES',
+          alcohol: null,
+          candidates: [analysis.alcohol],
+          registrationAvailable: true,
+        }),
+        photoUrl: 'https://private/photo',
+        label: { ...analysis.label, visibleText: 'private OCR' },
+      });
+      const view = renderScan(true, client);
+      await screen.findByText('사진 촬영');
+      selectPhoto();
+      const name = await screen.findByText('글렌 12년');
+      const list = view.container.querySelector('[aria-live="polite"]')!;
+      list.scrollTop = 191;
+      fireEvent.click(candidates ? name : screen.getByText('위스키 상세 보기'));
+      expect(router.push).toHaveBeenCalledWith('/alcohols/31');
+      view.unmount();
+      fetchMock.mockClear();
+    };
+
+    it('선택한 상세에 처음 진입할 때만 전환 효과를 적용한다', async () => {
+      const client = new QueryClient();
+      await visitDetail(client);
+      const enter = (id: string) =>
+        renderHook(() => useScanDetailEntry(1, id), {
+          wrapper: ({ children }) => (
+            <QueryClientProvider client={client}>
+              {children}
+            </QueryClientProvider>
+          ),
+        }).result.current;
+      expect(enter('32')).toBe(false);
+      expect(enter('31')).toBe(true);
+      expect(enter('31')).toBe(false);
+      client.clear();
+    });
+
+    it('후보와 스크롤을 먼저 복원하고 조회 후에는 사용자가 옮긴 위치를 유지한다', async () => {
+      const client = new QueryClient();
+      await visitDetail(client, true);
+      const snapshot = JSON.stringify(
+        client.getQueryData(['vision', 'scan-return']),
+      );
+      expect(snapshot).toContain('글렌 12년');
+      expect(snapshot).not.toMatch(/private|photoUrl|visibleText|blob:/);
+      let finish!: (response: Response) => void;
+      handlers['analyses/123'] = () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        });
+      const postMessage = vi.fn();
+      window.AppBridge = { scanLabel: { postMessage } };
+      const view = renderScan(true, client);
+      expect(screen.getByText('글렌 12년')).toBeInTheDocument();
+      expect(screen.getByText('위스키 추가 요청')).toBeDisabled();
+      const list = view.container.querySelector('[aria-live="polite"]')!;
+      expect(list.scrollTop).toBe(191);
+      expect(list).toHaveClass('motion-safe:animate-scan-return');
+      expect(client.getQueryData(['vision', 'scan-return'])).toBeUndefined();
+      list.scrollTop = 42;
+      finish(
+        ok({
+          ...noMatch,
+          outcome: 'CANDIDATES',
+          candidates: [{ ...analysis.alcohol, korName: '글렌 15년' }],
+        })(),
+      );
+      await screen.findByText('글렌 15년');
+      expect(screen.getByText('위스키 추가 요청')).toBeEnabled();
+      expect(
+        view.container.querySelector('[aria-live="polite"]')?.scrollTop,
+      ).toBe(42);
+      fireEvent.click(screen.getByText('위스키 추가 요청'));
+      fireEvent.click(screen.getByLabelText('이전'));
+      const reopened = view.container.querySelector('[aria-live="polite"]')!;
+      expect(reopened.scrollTop).toBe(42);
+      expect(reopened).not.toHaveClass('motion-safe:animate-scan-return');
+      expect(postMessage).not.toHaveBeenCalled();
+      expect(requestsTo('analyses')).toHaveLength(0);
+      expect(requestsTo('analyses/123')).toHaveLength(1);
+      expect(requestsTo('quota')).toHaveLength(1);
+    });
+
+    it('한도를 다시 읽는 동안에는 다시 찾기를 누를 수 없다', async () => {
+      const client = new QueryClient();
+      await visitDetail(client);
+      let finish!: (response: Response) => void;
+      handlers.quota = () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        });
+      handlers['analyses/123'] = ok(analysis);
+      renderScan(false, client);
+      expect(screen.getByText('다시 찾기')).toBeDisabled();
+      finish(ok(quota)());
+      await waitFor(() => expect(screen.getByText('다시 찾기')).toBeEnabled());
+    });
+
+    it('단일 결과도 바로 보이고 다시 조회해 삭제된 결과면 닫는다', async () => {
+      const client = new QueryClient();
+      await visitDetail(client);
+      handlers['analyses/123'] = fail(404, 'ANALYSIS_NOT_FOUND', '없음');
+      renderScan(false, client);
+      expect(screen.getByText('글렌 12년')).toBeInTheDocument();
+      await screen.findByText('검색 결과를 볼 수 없어요');
+      expect(screen.queryByText('글렌 12년')).toBeNull();
+    });
+
+    it('일시 오류면 후보를 유지하고 재조회 후 추가 요청을 허용한다', async () => {
+      const client = new QueryClient();
+      await visitDetail(client, true);
+      handlers['analyses/123'] = fail(500, 'ERROR', '오류');
+      renderScan(false, client);
+      const retry = await screen.findByText('다시 불러오기');
+      expect(screen.getByText('글렌 12년')).toBeInTheDocument();
+      expect(screen.queryByText('위스키 추가 요청')).toBeNull();
+      handlers['analyses/123'] = ok(noMatch);
+      fireEvent.click(retry);
+      await screen.findByText('일치하는 위스키가 없어요');
+      expect(screen.getByText('위스키 추가 요청')).toBeEnabled();
+      expect(requestsTo('analyses')).toHaveLength(0);
+    });
+
+    it.each(['다른 계정', '재로그인', '다른 분석'])(
+      '%s에는 직전 결과를 노출하지 않는다',
+      async (change) => {
+        const client = new QueryClient();
+        await visitDetail(client);
+        if (change === '다른 계정') logIn(2);
+        if (change === '재로그인') {
+          clearAuthSession();
+          logIn();
+        }
+        if (change === '다른 분석') {
+          window.history.replaceState(null, '', '/label-scan?analysisId=124');
+        } else {
+          expect(
+            client.getQueryData(['vision', 'scan-return']),
+          ).toBeUndefined();
+        }
+        handlers['analyses/123'] = ok(noMatch);
+        handlers['analyses/124'] = ok({ ...noMatch, analysisId: 124 });
+        renderScan(false, client);
+        expect(screen.queryByText('글렌 12년')).toBeNull();
+        expect(
+          screen.getByLabelText('검색 결과 불러오는 중'),
+        ).toBeInTheDocument();
+        await screen.findByText('일치하는 위스키가 없어요');
+      },
+    );
 
     it('첫 결과는 다시 조회하지 않고 현재 기록의 주소만 바꾼다', async () => {
       renderScan();
