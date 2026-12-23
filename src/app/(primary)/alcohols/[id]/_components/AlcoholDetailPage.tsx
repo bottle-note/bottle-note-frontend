@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 
+import { useScanDetailEntry } from '@/components/domain/label-scan/scanNavigation';
 import Star from '@/components/ui/Display/Star';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
 import ReviewListItem from '@/app/(primary)/alcohols/[id]/_components/ReviewListItem';
@@ -75,6 +76,7 @@ export default function AlcoholDetailPage({
     ? alcoholId[0]
     : alcoholId ?? '';
   const viewerId = user?.userId ?? null;
+  const fromScan = useScanDetailEntry(viewerId, alcoholIdString);
   const queryClient = useQueryClient();
   const { handleModalState } = useModalStore();
   const { bridgeToLogin } = useLoginBridge();
@@ -463,12 +465,14 @@ export default function AlcoholDetailPage({
     ) : null;
 
   return (
-    <>
+    <div className={fromScan ? 'overflow-x-clip' : undefined}>
       <NavLayout>
         {!data || !data.alcohols ? (
           <AlcoholDetailsSkeleton />
         ) : (
-          <div>
+          <div
+            className={fromScan ? 'motion-safe:animate-scan-detail' : undefined}
+          >
             <div className="relative border-b border-stroke-neutral-subtle bg-bg-neutral-weak">
               {/* 콘텐츠 레이어 */}
               <div className="relative z-10">
@@ -607,6 +611,6 @@ export default function AlcoholDetailPage({
           onClose={handleRatingSuccessClose}
         />
       </NavLayout>
-    </>
+    </div>
   );
 }
