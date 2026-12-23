@@ -1587,6 +1587,7 @@ describe('바텐더 노트 큐레이션 추천', () => {
 
 describe('바텐더 노트 첫 화면', () => {
   const menus = [
+    '사진으로 찾을래요',
     '위스키 추천해 주세요',
     '큐레이션으로 추천해 주세요',
     '바텐더님과 함께 리뷰를 쓸게요',
@@ -1605,6 +1606,26 @@ describe('바텐더 노트 첫 화면', () => {
     ]) {
       expect(screen.queryByText(description)).not.toBeInTheDocument();
     }
+  });
+
+  it('사진으로 찾기를 맨 앞에 두고, 비로그인이어도 누르면 라벨 스캔 화면으로 간다', async () => {
+    auth.loggedIn = false;
+    renderExperience();
+
+    const scan = await screen.findByRole('button', {
+      name: '사진으로 찾을래요',
+    });
+    const menuButtons = within(scan.parentElement!).getAllByRole('button');
+    expect(menuButtons.map((button) => button.textContent)).toEqual(menus);
+
+    await press('사진으로 찾을래요');
+
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith('/label-scan');
+    // 로그인 안내는 라벨 스캔 화면이 맡는다
+    expect(
+      screen.queryByRole('button', { name: /^로그인하고/ }),
+    ).not.toBeInTheDocument();
   });
 
   it('바텐더 대사만 읽어도 취향 질문, 주제별 모음, 술 기록 세 가지를 알 수 있다', async () => {

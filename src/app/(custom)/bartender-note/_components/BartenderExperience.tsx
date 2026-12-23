@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { Layers, MessageCircleQuestion, PenLine } from 'lucide-react';
+import { Layers, MessageCircleQuestion, PenLine, ScanLine } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
 import { useAuthSession } from '@/hooks/auth/useAuthSession';
 import { useLoginBridge } from '@/hooks/useLoginBridge';
@@ -662,6 +662,11 @@ export default function BartenderExperience({
         <>
           <MenuOptionList
             items={[
+              {
+                title: '사진으로 찾을래요',
+                icon: ScanLine,
+                action: () => router.push(ROUTES.LABEL_SCAN),
+              },
               {
                 title: '위스키 추천해 주세요',
                 icon: MessageCircleQuestion,
