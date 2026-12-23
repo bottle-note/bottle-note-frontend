@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearAuthSession,
+  getAuthSnapshot,
   resetAuthSessionForTest,
   setAuthenticatedSession,
 } from '@/lib/auth/session-store';
@@ -135,6 +136,71 @@ describe('라벨 스캔', () => {
     );
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it.each(['quota', 'registration-requests'])(
+    '이전 계정의 %s 401 응답 후에도 새 계정을 유지한다',
+    async (request) => {
+      let finish!: (response: Response) => void;
+      handlers[request] = () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        });
+      handlers.analyses = ok(noMatch);
+      renderScan();
+      if (request === 'registration-requests') {
+        await screen.findByText('사진 촬영');
+        selectPhoto();
+        fireEvent.click(await screen.findByText('위스키 추가 요청'));
+        fireEvent.click(screen.getByText('추가 요청 보내기'));
+      }
+      await waitFor(() => expect(requestsTo(request)).toHaveLength(1));
+      handlers.quota = ok(quota);
+      act(() => logIn(2));
+      await screen.findByText('사진 촬영');
+      await act(async () => {
+        finish(fail(401, 'JWT_TOKEN_EXCEPTION', '세션 만료')());
+      });
+      expect(router.replace).not.toHaveBeenCalled();
+      expect(screen.getByText('사진 촬영')).toBeInTheDocument();
+    },
+  );
+
+  it.each(['분석 중', '토큰 갱신 중'])(
+    '%s 계정 전환 시 이전 사진을 다시 보내지 않는다',
+    async (stage) => {
+      let finish!: (response: Response) => void;
+      const delayed = () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        });
+      const expired = fail(403, 'EXPIRED_TOKEN', '세션 만료');
+      handlers.analyses = stage === '분석 중' ? delayed : expired;
+      handlers['/api/auth/refresh'] = delayed;
+      renderScan();
+      await screen.findByText('사진 촬영');
+      selectPhoto();
+      await waitFor(() => expect(finish).toBeDefined());
+      act(() => logIn(2));
+      await screen.findByText('사진 촬영');
+      handlers.analyses = ok(analysis);
+      await act(async () => {
+        finish(
+          stage === '분석 중'
+            ? expired()
+            : new Response(
+                JSON.stringify({
+                  accessToken: 'test',
+                  user: { userId: 1, roles: 'ROLE_USER' },
+                }),
+              ),
+        );
+        await vi.dynamicImportSettled();
+      });
+      expect(requestsTo('analyses')).toHaveLength(1);
+      expect(getAuthSnapshot().session?.user.userId).toBe(2);
+      expect(screen.getByText('사진 촬영')).toBeInTheDocument();
+    },
+  );
 
   it('연달아 선택해도 사진 한 장만 multipart로 보내고 상세로 이동한다', async () => {
     renderScan();

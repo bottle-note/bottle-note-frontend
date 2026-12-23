@@ -21,11 +21,13 @@ type Phase =
   | { kind: 'failed'; failure: ScanFailure }
   | { kind: 'result'; analysis: VisionAnalysis; photoUrl: string | null };
 
-async function fetchQuota() {
+async function fetchQuota(userId: number) {
   try {
     return await VisionApi.getQuota();
   } catch (error) {
-    endSessionIfUnauthorized(error);
+    if (getAuthSnapshot().session?.user.userId === userId) {
+      endSessionIfUnauthorized(error);
+    }
     throw error;
   }
 }
@@ -35,7 +37,7 @@ export function useLabelScan(userId: number) {
   const quotaKey = ['vision', 'quota', userId];
   const quotaQuery = useQuery({
     queryKey: quotaKey,
-    queryFn: fetchQuota,
+    queryFn: () => fetchQuota(userId),
     staleTime: 0,
     gcTime: 0,
     retry: false,
