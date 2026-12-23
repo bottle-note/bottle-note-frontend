@@ -64,6 +64,38 @@ describe('apiClient request cancellation and semantic errors', () => {
     });
   });
 
+  it('오류 응답의 meta를 ApiError.meta에 보존한다', async () => {
+    global.fetch = jest.fn().mockResolvedValue(
+      createErrorResponse(502, {
+        errors: [{ code: 'LABEL_READER_REJECTED', message: '분석 실패' }],
+        meta: { charged: true },
+      }),
+    );
+
+    await expect(
+      apiClient.get('/test', { authRequired: false }),
+    ).rejects.toMatchObject({ meta: { charged: true } });
+  });
+
+  it('FormData는 그대로 보내고 JSON 요청의 형식은 유지한다', async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: jest.fn().mockResolvedValue({}),
+    });
+    global.fetch = fetchMock;
+    const formData = new FormData();
+
+    await apiClient.post('/test', formData, { authRequired: false });
+    await apiClient.post('/test', { id: 1 }, { authRequired: false });
+
+    const [multipart, json] = fetchMock.mock.calls.map(([, init]) => init);
+    expect(multipart.body).toBe(formData);
+    expect(multipart.headers.has('Content-Type')).toBe(false);
+    expect(json.body).toBe('{"id":1}');
+    expect(json.headers.get('Content-Type')).toBe('application/json');
+  });
+
   it('오류 본문 또는 semantic code가 없으면 ApiError.code는 null이다', async () => {
     global.fetch = jest.fn().mockResolvedValue(createErrorResponse(500, null));
 

@@ -18,6 +18,11 @@ const isAbortError = (error: unknown) =>
   'name' in error &&
   error.name === 'AbortError';
 
+const serializeBody = (data?: any) => {
+  if (data instanceof FormData) return data;
+  return data ? JSON.stringify(data) : undefined;
+};
+
 interface ApiClientOptions extends RequestInit {
   authRequired?: boolean; // 인증 토큰 사용 여부 (기본: true)
   baseUrl?: 'bottle-api' | 'api' | 'bottle-api/v2'; // API 기본 경로 (기본: 'bottle-api')
@@ -68,7 +73,11 @@ class ApiClient {
       headers.set('Authorization', `Bearer ${session.accessToken}`);
     }
 
-    if (!headers.has('Content-Type')) {
+    // multipart 경계(boundary)는 브라우저만 알 수 있으므로 FormData에는 Content-Type을 지정하지 않는다.
+    if (
+      !headers.has('Content-Type') &&
+      !(fetchOptions.body instanceof FormData)
+    ) {
       headers.set('Content-Type', 'application/json');
     }
 
@@ -98,14 +107,23 @@ class ApiClient {
 
       if (!response.ok) {
         if (result?.code === 403 && retryCount < 1 && authRequired && session) {
+          // 계정이 바뀐 뒤에 이전 사진이나 요청을 새 계정으로 보내지 않는다.
+          const userId = session.user.userId;
+          const accountChanged = () =>
+            getAuthSnapshot().session?.user.userId !== userId;
+          const staleRequest = () => new ApiError('Account changed', response);
           try {
             // 세션 갱신이 성공하면 메모리 세션도 함께 갱신된다.
             const AuthApi = await getAuthApi();
+            if (accountChanged()) throw staleRequest();
             await AuthApi.client.renewToken();
+            if (accountChanged()) throw staleRequest();
 
             // 새 토큰으로 재시도
             return this.request<T>(endpoint, options, retryCount + 1);
           } catch (refreshError) {
+            if (accountChanged() && getAuthSnapshot().session)
+              throw staleRequest();
             console.error('Token refresh failed:', refreshError);
             clearAuthSession();
             throw new ApiError(
@@ -119,7 +137,12 @@ class ApiClient {
           result?.errors?.[0]?.message ||
           result?.message ||
           'API request failed';
-        throw new ApiError(errorMessage, response, result?.errors?.[0]?.code);
+        throw new ApiError(
+          errorMessage,
+          response,
+          result?.errors?.[0]?.code,
+          result?.meta,
+        );
       }
 
       return result;
@@ -157,7 +180,7 @@ class ApiClient {
     return this.request<T>(endpoint, {
       ...options,
       method: 'POST',
-      body: data ? JSON.stringify(data) : undefined,
+      body: serializeBody(data),
     });
   }
 

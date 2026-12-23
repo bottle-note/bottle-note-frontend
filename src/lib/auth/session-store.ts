@@ -132,11 +132,13 @@ export const refreshAuthSession = async () => {
     return refreshPromise;
   }
 
+  const originalSession = snapshot.session;
   refreshPromise = requestSession('/api/auth/refresh', {
     method: 'POST',
     body: JSON.stringify({}),
   })
     .then((session) => {
+      if (originalSession !== snapshot.session) return snapshot.session;
       if (session) {
         setAuthenticatedSession(session);
         return session;
@@ -146,6 +148,7 @@ export const refreshAuthSession = async () => {
       return null;
     })
     .catch((error) => {
+      if (originalSession !== snapshot.session) return snapshot.session;
       console.error('Session refresh failed:', error);
       clearAuthSession();
       return null;
