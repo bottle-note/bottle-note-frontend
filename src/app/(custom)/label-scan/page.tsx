@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
+import Loading from '@/components/ui/Loading/Loading';
 import LabelScan from './_components/LabelScan';
 
 export const metadata: Metadata = {
@@ -7,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function LabelScanPage() {
-  return <LabelScan />;
+  return (
+    <Suspense fallback={<Loading />}>
+      <LabelScan />
+    </Suspense>
+  );
 }

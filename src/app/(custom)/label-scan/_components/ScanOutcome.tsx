@@ -14,6 +14,7 @@ import { endSessionIfUnauthorized } from './scanErrors';
 interface Props {
   analysis: VisionAnalysis;
   photoUrl: string | null;
+  onPhotoError: () => void;
   remaining?: number;
   onCapture: () => void;
   onAlbum: () => void;
@@ -38,6 +39,7 @@ const showAlert = (mainText: string, subText = '') =>
 export default function ScanOutcome({
   analysis,
   photoUrl,
+  onPhotoError,
   remaining,
   onCapture,
   onAlbum,
@@ -48,12 +50,9 @@ export default function ScanOutcome({
   const [step, setStep] = useState<'result' | 'confirm' | 'registered'>(
     'result',
   );
-  const [isRequested, setIsRequested] = useState(
-    analysis.registrationRequested,
-  );
-  const [isAvailable, setIsAvailable] = useState(
-    analysis.registrationAvailable,
-  );
+  // 사진 주소를 갱신할 때 서버의 접수 상태도 새로 오므로 이 화면에서 바뀐 것만 따로 둔다.
+  const [isJustRequested, setIsJustRequested] = useState(false);
+  const [isRejected, setIsRejected] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const hasPendingRequest = useRef(false);
 
@@ -61,7 +60,7 @@ export default function ScanOutcome({
     if (endSessionIfUnauthorized(error)) return;
     const code = error instanceof ApiError ? error.code : null;
     if (code === 'REGISTRATION_NOT_ALLOWED') {
-      setIsAvailable(false);
+      setIsRejected(true);
       setStep('result');
       showAlert('이 결과로는 추가를 요청할 수 없어요.');
     } else if (code === 'ANALYSIS_NOT_FOUND') {
@@ -81,7 +80,7 @@ export default function ScanOutcome({
     setIsSubmitting(true);
     try {
       await VisionApi.requestRegistration(analysis.analysisId);
-      setIsRequested(true);
+      setIsJustRequested(true);
       setStep('registered');
     } catch (error) {
       handleRequestError(error);
@@ -114,6 +113,7 @@ export default function ScanOutcome({
       <RequestConfirmation
         label={analysis.label}
         photoUrl={photoUrl}
+        onPhotoError={onPhotoError}
         onBack={() => setStep('result')}
         onClose={onClose}
         onSubmit={submitRequest}
@@ -127,9 +127,10 @@ export default function ScanOutcome({
       result={getProductResult(analysis)}
       label={analysis.label}
       photoUrl={photoUrl}
+      onPhotoError={onPhotoError}
       remaining={remaining}
-      registrationAvailable={isAvailable}
-      registrationRequested={isRequested}
+      registrationAvailable={analysis.registrationAvailable && !isRejected}
+      registrationRequested={analysis.registrationRequested || isJustRequested}
       onSelect={(alcoholId) => router.push(ROUTES.ALCOHOL.DETAIL(alcoholId))}
       onSearch={(name) => router.push(ROUTES.EXPLORE.WHISKEY_SEARCH(name))}
       onRequest={() => setStep('confirm')}
