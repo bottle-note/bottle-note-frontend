@@ -8,7 +8,6 @@ interface Props {
   onBack?: () => void;
   children: ReactNode;
   actions?: ReactNode;
-  remaining?: number;
 }
 
 export default function ScanLayout({
@@ -17,7 +16,6 @@ export default function ScanLayout({
   onBack,
   children,
   actions,
-  remaining,
 }: Props) {
   return (
     <SafeAreaScreen className="bg-bg-layer-default text-fg-neutral">
@@ -47,12 +45,7 @@ export default function ScanLayout({
         {children}
       </div>
       {actions && (
-        <div className="flex shrink-0 flex-col gap-8 px-20 pb-12 pt-8">
-          {remaining !== undefined && (
-            <p className="mb-4 text-center text-13 text-fg-neutral-muted">
-              오늘 {remaining}장 남음
-            </p>
-          )}
+        <div className="flex shrink-0 flex-col gap-8 whitespace-nowrap px-20 pb-12 pt-8">
           {actions}
         </div>
       )}

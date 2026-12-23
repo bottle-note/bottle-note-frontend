@@ -18,6 +18,7 @@ import { scanLabel, supportsNativeScan } from './scanLabel';
 import { useSavedAnalysis } from './useSavedAnalysis';
 
 type Phase =
+  | { kind: 'opening' }
   | { kind: 'entry' }
   | { kind: 'analyzing' }
   | { kind: 'failed'; failure: ScanFailure }
@@ -55,7 +56,11 @@ async function fetchQuota(userId: number) {
   }
 }
 
-export function useLabelScan(userId: number, requestedId: string | null) {
+export function useLabelScan(
+  userId: number,
+  requestedId: string | null,
+  autoOpen: boolean,
+) {
   const queryClient = useQueryClient();
   const quotaKey = ['vision', 'quota', userId];
   const quotaQuery = useQuery({
@@ -67,9 +72,14 @@ export function useLabelScan(userId: number, requestedId: string | null) {
     // 오프라인이면 기다리지 않고 바로 조회 실패를 보여 준다.
     networkMode: 'always',
   });
-  const quota = quotaQuery.isError ? undefined : quotaQuery.data;
+  const quota =
+    quotaQuery.isError || !quotaQuery.isFetchedAfterMount
+      ? undefined
+      : quotaQuery.data;
 
-  const [phase, setPhase] = useState<Phase>(() => getInitialPhase(requestedId));
+  const [phase, setPhase] = useState<Phase>(() =>
+    autoOpen ? { kind: 'opening' } : getInitialPhase(requestedId),
+  );
   const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
   const saved = useSavedAnalysis(userId, getAnalysisIdToFetch(phase));
   // 상태 갱신 전에 들어온 연타도 막아야 해서 ref를 쓴다.
@@ -127,14 +137,13 @@ export function useLabelScan(userId: number, requestedId: string | null) {
       analysis,
       localPhotoUrl: isHeicPhoto(photo) ? null : URL.createObjectURL(photo),
     });
-    void syncQuota(analysis.quota);
   };
 
   const handleAnalysisError = async (error: unknown) => {
     if (endSessionIfUnauthorized(error)) return;
     if (!isQuotaBlocked(error)) {
-      showFailure(getAnalysisFailure(error));
-      void syncQuota();
+      await syncQuota();
+      if (isActive()) showFailure(getAnalysisFailure(error));
       return;
     }
     const latest = await syncQuota();
@@ -163,16 +172,26 @@ export function useLabelScan(userId: number, requestedId: string | null) {
       return;
     }
     if (!isActive()) return;
-    showResult(analysis, photo);
+    // 결과에서 곧바로 다시 찍어도 새 잔여 장수를 사용한다.
+    await syncQuota(analysis.quota);
+    if (isActive()) showResult(analysis, photo);
   };
 
-  const scanWithApp = async (source: LabelScanSource, current: VisionQuota) => {
+  const scanWithApp = async (
+    source: LabelScanSource,
+    current: VisionQuota,
+    onCancel?: () => void,
+  ) => {
     const result = await scanLabel({
       remaining: current.remaining,
       resetsAt: current.resetsAt,
       source,
     });
-    if (!isActive() || result.status === 'cancelled') return;
+    if (!isActive()) return;
+    if (result.status === 'cancelled') {
+      onCancel?.();
+      return;
+    }
     if (result.status === 'error') {
       showFailure(getNativeFailure(result.code));
       return;
@@ -198,14 +217,18 @@ export function useLabelScan(userId: number, requestedId: string | null) {
     }
   };
 
-  const openPhoto = (source: LabelScanSource, openFilePicker: () => void) => {
+  const openPhoto = (
+    source: LabelScanSource,
+    openFilePicker: () => void,
+    onCancel?: () => void,
+  ) => {
     if (isScanning.current) return;
     if (!quota || quota.remaining <= 0) {
       returnToEntry();
       return;
     }
     if (supportsNativeScan()) {
-      void runExclusively(() => scanWithApp(source, quota));
+      void runExclusively(() => scanWithApp(source, quota, onCancel));
     } else {
       openFilePicker();
     }
