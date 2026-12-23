@@ -122,7 +122,8 @@ class ApiClient {
             // 새 토큰으로 재시도
             return this.request<T>(endpoint, options, retryCount + 1);
           } catch (refreshError) {
-            if (accountChanged()) throw staleRequest();
+            if (accountChanged() && getAuthSnapshot().session)
+              throw staleRequest();
             console.error('Token refresh failed:', refreshError);
             clearAuthSession();
             throw new ApiError(
