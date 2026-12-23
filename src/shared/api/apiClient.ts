@@ -107,14 +107,22 @@ class ApiClient {
 
       if (!response.ok) {
         if (result?.code === 403 && retryCount < 1 && authRequired && session) {
+          // 계정이 바뀐 뒤에 이전 사진이나 요청을 새 계정으로 보내지 않는다.
+          const userId = session.user.userId;
+          const accountChanged = () =>
+            getAuthSnapshot().session?.user.userId !== userId;
+          const staleRequest = () => new ApiError('Account changed', response);
           try {
             // 세션 갱신이 성공하면 메모리 세션도 함께 갱신된다.
             const AuthApi = await getAuthApi();
+            if (accountChanged()) throw staleRequest();
             await AuthApi.client.renewToken();
+            if (accountChanged()) throw staleRequest();
 
             // 새 토큰으로 재시도
             return this.request<T>(endpoint, options, retryCount + 1);
           } catch (refreshError) {
+            if (accountChanged()) throw staleRequest();
             console.error('Token refresh failed:', refreshError);
             clearAuthSession();
             throw new ApiError(

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { VisionApi } from '@/api/vision/vision.api';
 import type { VisionAnalysis } from '@/api/vision/types';
 import { ROUTES } from '@/constants/routes';
+import { getAuthSnapshot } from '@/lib/auth/session-store';
 import useModalStore from '@/store/modalStore';
 import { ApiError } from '@/utils/ApiError';
 import ScanFeedback from './ScanFeedback';
@@ -76,6 +77,7 @@ export default function ScanOutcome({
 
   const submitRequest = async () => {
     if (hasPendingRequest.current) return;
+    const userId = getAuthSnapshot().session?.user.userId;
     hasPendingRequest.current = true;
     setIsSubmitting(true);
     try {
@@ -83,7 +85,9 @@ export default function ScanOutcome({
       setIsJustRequested(true);
       setStep('registered');
     } catch (error) {
-      handleRequestError(error);
+      if (getAuthSnapshot().session?.user.userId === userId) {
+        handleRequestError(error);
+      }
     } finally {
       hasPendingRequest.current = false;
       setIsSubmitting(false);
