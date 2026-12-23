@@ -29,6 +29,7 @@ interface Props {
   result: Result;
   label: Label | null;
   photoUrl: string | null;
+  onPhotoError?: () => void;
   /** 한도를 확인하지 못했으면 undefined다. */
   remaining?: number;
   registrationAvailable: boolean;
@@ -83,7 +84,11 @@ function Candidate({
   );
 }
 
-function LabelInfo({ label, photoUrl }: Pick<Props, 'label' | 'photoUrl'>) {
+function LabelInfo({
+  label,
+  photoUrl,
+  onPhotoError,
+}: Pick<Props, 'label' | 'photoUrl' | 'onPhotoError'>) {
   return (
     <div className="mt-24 flex flex-col gap-16">
       {photoUrl && (
@@ -94,6 +99,7 @@ function LabelInfo({ label, photoUrl }: Pick<Props, 'label' | 'photoUrl'>) {
             className="object-contain"
             src={photoUrl}
             alt="선택한 라벨 사진"
+            onError={onPhotoError}
           />
         </div>
       )}
@@ -117,11 +123,12 @@ function LabelInfo({ label, photoUrl }: Pick<Props, 'label' | 'photoUrl'>) {
 export function RequestConfirmation({
   label,
   photoUrl,
+  onPhotoError,
   onBack,
   onClose,
   onSubmit,
   submitting,
-}: Pick<Props, 'label' | 'photoUrl' | 'onClose'> & {
+}: Pick<Props, 'label' | 'photoUrl' | 'onPhotoError' | 'onClose'> & {
   onBack: () => void;
   onSubmit: () => void;
   submitting: boolean;
@@ -141,7 +148,11 @@ export function RequestConfirmation({
       <p className="mt-8 text-15 text-fg-neutral-muted">
         사진과 라벨 정보를 확인해 주세요.
       </p>
-      <LabelInfo label={label} photoUrl={photoUrl} />
+      <LabelInfo
+        label={label}
+        photoUrl={photoUrl}
+        onPhotoError={onPhotoError}
+      />
     </ScanLayout>
   );
 }
@@ -150,6 +161,7 @@ export default function ScanResult({
   result,
   label,
   photoUrl,
+  onPhotoError,
   remaining,
   registrationAvailable,
   registrationRequested,
@@ -248,7 +260,11 @@ export default function ScanResult({
           <p className="mt-8 text-15 text-fg-neutral-muted">
             라벨에서 읽은 정보예요.
           </p>
-          <LabelInfo label={label} photoUrl={photoUrl} />
+          <LabelInfo
+            label={label}
+            photoUrl={photoUrl}
+            onPhotoError={onPhotoError}
+          />
         </>
       )}
     </ScanLayout>

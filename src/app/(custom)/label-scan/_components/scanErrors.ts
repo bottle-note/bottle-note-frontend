@@ -37,6 +37,12 @@ export const isQuotaBlocked = (error: unknown) =>
   (error.code === 'DAILY_ANALYSIS_LIMIT_EXCEEDED' ||
     error.code === 'ANALYSIS_PENDING');
 
+/** 다시 조회해도 볼 수 없는 결과인지 확인한다. */
+export const isAnalysisNotFound = (error: unknown) =>
+  error instanceof ApiError &&
+  (error.code === 'ANALYSIS_NOT_FOUND' ||
+    [400, 403, 404].includes(error.response.status));
+
 /** 세션을 비우면 useRequireLogin이 로그인 화면으로 보낸다. */
 export const endSessionIfUnauthorized = (error: unknown) => {
   const isUnauthorized =

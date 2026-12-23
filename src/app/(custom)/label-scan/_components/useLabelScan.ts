@@ -13,13 +13,36 @@ import {
   PHOTO_FAILURE,
   type ScanFailure,
 } from './scanErrors';
+import { parseAnalysisId, replaceResultUrl } from './resultUrl';
 import { scanLabel, supportsNativeScan } from './scanLabel';
+import { useSavedAnalysis } from './useSavedAnalysis';
 
 type Phase =
   | { kind: 'entry' }
   | { kind: 'analyzing' }
   | { kind: 'failed'; failure: ScanFailure }
-  | { kind: 'result'; analysis: VisionAnalysis; photoUrl: string | null };
+  /** 방금 분석한 결과. 고른 사진을 표시할 수 없으면 localPhotoUrl이 null이다. */
+  | { kind: 'result'; analysis: VisionAnalysis; localPhotoUrl: string | null }
+  /** 주소의 분석 ID로 다시 여는 결과. */
+  | { kind: 'saved'; analysisId: number }
+  | { kind: 'notFound' };
+
+const getInitialPhase = (requestedId: string | null): Phase => {
+  if (requestedId === null) return { kind: 'entry' };
+  const analysisId = parseAnalysisId(requestedId);
+  return analysisId === null
+    ? { kind: 'notFound' }
+    : { kind: 'saved', analysisId };
+};
+
+const getAnalysisIdToFetch = (phase: Phase) => {
+  if (phase.kind === 'saved') return phase.analysisId;
+  // 브라우저가 HEIC를 표시하지 못할 수 있어 서버가 변환한 사진을 쓴다.
+  if (phase.kind === 'result' && !phase.localPhotoUrl) {
+    return phase.analysis.analysisId;
+  }
+  return null;
+};
 
 async function fetchQuota(userId: number) {
   try {
@@ -32,7 +55,7 @@ async function fetchQuota(userId: number) {
   }
 }
 
-export function useLabelScan(userId: number) {
+export function useLabelScan(userId: number, requestedId: string | null) {
   const queryClient = useQueryClient();
   const quotaKey = ['vision', 'quota', userId];
   const quotaQuery = useQuery({
@@ -46,11 +69,14 @@ export function useLabelScan(userId: number) {
   });
   const quota = quotaQuery.isError ? undefined : quotaQuery.data;
 
-  const [phase, setPhase] = useState<Phase>({ kind: 'entry' });
+  const [phase, setPhase] = useState<Phase>(() => getInitialPhase(requestedId));
+  const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
+  const saved = useSavedAnalysis(userId, getAnalysisIdToFetch(phase));
   // 상태 갱신 전에 들어온 연타도 막아야 해서 ref를 쓴다.
   const isScanning = useRef(false);
   const isMounted = useRef(false);
-  const photoUrl = phase.kind === 'result' ? phase.photoUrl : null;
+  const localPhotoUrl = phase.kind === 'result' ? phase.localPhotoUrl : null;
+  const photoUrl = localPhotoUrl ?? saved.analysis?.photoUrl ?? null;
 
   // 화면이 내려가는 즉시 false가 되도록 layout effect를 쓴다.
   useLayoutEffect(() => {
@@ -66,9 +92,19 @@ export function useLabelScan(userId: number) {
     isMounted.current && getAuthSnapshot().session?.user.userId === userId;
 
   useEffect(() => {
-    if (!photoUrl?.startsWith('blob:')) return;
-    return () => URL.revokeObjectURL(photoUrl);
-  }, [photoUrl]);
+    if (!localPhotoUrl) return;
+    return () => URL.revokeObjectURL(localPhotoUrl);
+  }, [localPhotoUrl]);
+
+  const returnToEntry = () => {
+    replaceResultUrl(null);
+    setPhase({ kind: 'entry' });
+  };
+
+  const handlePhotoError = () => {
+    setFailedPhotoUrl(photoUrl);
+    saved.refreshPhoto();
+  };
 
   const showFailure = (failure: ScanFailure) =>
     setPhase({ kind: 'failed', failure });
@@ -84,26 +120,13 @@ export function useLabelScan(userId: number) {
     return result.isError ? undefined : result.data;
   };
 
-  // 브라우저가 HEIC를 표시하지 못할 수 있어 서버가 변환한 사진을 쓴다.
-  const loadConvertedPhoto = async (analysisId: number) => {
-    const saved = await VisionApi.getAnalysis(analysisId).catch(() => null);
-    if (!isActive() || !saved?.photoUrl) return;
-    const savedPhotoUrl = saved.photoUrl;
-    setPhase((current) =>
-      current.kind === 'result' && current.analysis.analysisId === analysisId
-        ? { ...current, photoUrl: savedPhotoUrl }
-        : current,
-    );
-  };
-
   const showResult = (analysis: VisionAnalysis, photo: File) => {
-    const needsConvertedPhoto = isHeicPhoto(photo);
+    replaceResultUrl(analysis.analysisId);
     setPhase({
       kind: 'result',
       analysis,
-      photoUrl: needsConvertedPhoto ? null : URL.createObjectURL(photo),
+      localPhotoUrl: isHeicPhoto(photo) ? null : URL.createObjectURL(photo),
     });
-    if (needsConvertedPhoto) void loadConvertedPhoto(analysis.analysisId);
     void syncQuota(analysis.quota);
   };
 
@@ -121,6 +144,8 @@ export function useLabelScan(userId: number) {
   };
 
   const analyzePhoto = async (selected: File) => {
+    // 분석 중에 새로고침해도 이전 결과가 새 사진의 결과처럼 열리지 않게 한다.
+    replaceResultUrl(null);
     setPhase({ kind: 'analyzing' });
     const photo = await preparePhoto(selected).catch(() => null);
     if (!isActive()) return;
@@ -176,7 +201,7 @@ export function useLabelScan(userId: number) {
   const openPhoto = (source: LabelScanSource, openFilePicker: () => void) => {
     if (isScanning.current) return;
     if (!quota || quota.remaining <= 0) {
-      setPhase({ kind: 'entry' });
+      returnToEntry();
       return;
     }
     if (supportsNativeScan()) {
@@ -188,11 +213,14 @@ export function useLabelScan(userId: number) {
 
   return {
     phase,
+    saved,
+    photoUrl: photoUrl === failedPhotoUrl ? null : photoUrl,
+    handlePhotoError,
     quota,
     isQuotaError: quotaQuery.isError,
     refreshQuota: () => void quotaQuery.refetch(),
     openPhoto,
     selectFile: (file: File) => void runExclusively(() => analyzePhoto(file)),
-    returnToEntry: () => setPhase({ kind: 'entry' }),
+    returnToEntry,
   };
 }

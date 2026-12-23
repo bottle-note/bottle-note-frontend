@@ -51,6 +51,16 @@ const messages = {
     '남은 장수를 확인하지 못했어요',
     '연결을 확인하고 다시 시도해 주세요.',
   ],
+  restoreError: [
+    CloudOff,
+    '검색 결과를 불러오지 못했어요',
+    '다시 불러와도 사진 장수는 줄지 않아요.',
+  ],
+  notFound: [
+    ScanText,
+    '검색 결과를 볼 수 없어요',
+    '주소가 잘못됐거나 볼 수 없는 결과예요.',
+  ],
   picker: [
     Camera,
     '사진으로 위스키 찾기',
@@ -65,7 +75,8 @@ interface Props {
 type State =
   | { state: 'analyzing' | 'registered' }
   | { state: 'exhausted'; resetText: string }
-  | { state: 'pending' | 'quotaError'; onRefresh: () => void }
+  | { state: 'pending' | 'quotaError' | 'restoreError'; onRefresh: () => void }
+  | { state: 'notFound'; onRestart: () => void }
   | {
       state: 'picker';
       remaining: number;
@@ -90,6 +101,10 @@ function actions(props: Props & State) {
     case 'pending':
     case 'quotaError':
       return <Button onClick={props.onRefresh}>남은 장수 확인</Button>;
+    case 'restoreError':
+      return <Button onClick={props.onRefresh}>다시 불러오기</Button>;
+    case 'notFound':
+      return <Button onClick={props.onRestart}>새 사진으로 찾기</Button>;
     case 'registered':
     case 'exhausted':
       return <Button onClick={props.onClose}>돌아가기</Button>;

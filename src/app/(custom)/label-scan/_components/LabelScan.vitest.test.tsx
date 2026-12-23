@@ -18,8 +18,24 @@ import LabelScan from './LabelScan';
 
 const router = { push: vi.fn(), replace: vi.fn(), back: vi.fn() };
 
-vi.mock('next/navigation', () => ({ useRouter: () => router }));
-vi.mock('next/image', () => ({ default: () => null }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => router,
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+vi.mock('next/image', () => ({
+  default: ({
+    src,
+    alt,
+    onError,
+  }: {
+    src: string;
+    alt: string;
+    onError?: () => void;
+  }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt={alt} onError={onError} />
+  ),
+}));
 vi.mock('@/components/ui/Display/BaseImage', () => ({ default: () => null }));
 vi.mock('@/components/ui/Loading/Loading', () => ({ default: () => null }));
 
@@ -107,8 +123,10 @@ const renderScan = () =>
 
 describe('라벨 스캔', () => {
   beforeEach(() => {
+    window.history.replaceState(null, '', '/label-scan');
     resetAuthSessionForTest();
     logIn();
+    delete handlers['analyses/123'];
     handlers.quota = ok(quota);
     handlers.analyses = ok(analysis);
     vi.stubGlobal('fetch', fetchMock);
@@ -386,5 +404,210 @@ describe('라벨 스캔', () => {
     expect(requestsTo('analyses')).toHaveLength(0);
     expect(URL.createObjectURL).not.toHaveBeenCalled();
     expect(screen.getByText('사진 촬영')).toBeInTheDocument();
+  });
+
+  describe('결과 복원', () => {
+    const openResult = (analysisId = '123') => {
+      window.history.replaceState(
+        null,
+        '',
+        `/label-scan?analysisId=${analysisId}`,
+      );
+      return renderScan();
+    };
+    const savedPhoto = () => screen.queryByAltText('선택한 라벨 사진');
+
+    it('첫 결과는 다시 조회하지 않고 현재 기록의 주소만 바꾼다', async () => {
+      renderScan();
+      await screen.findByText('사진 촬영');
+      const historyLength = window.history.length;
+      selectPhoto();
+      await screen.findByText('글렌 12년');
+
+      expect(window.location.search).toBe('?analysisId=123');
+      expect(window.history.length).toBe(historyLength);
+      expect(requestsTo('analyses')).toHaveLength(1);
+      expect(requestsTo('analyses/123')).toHaveLength(0);
+    });
+
+    it('상세에서 돌아오면 사진을 보내지 않고 결과와 한도를 조회한다', async () => {
+      const view = renderScan();
+      await screen.findByText('사진 촬영');
+      selectPhoto();
+      await screen.findByText('글렌 12년');
+      view.unmount();
+      fetchMock.mockClear();
+
+      handlers['analyses/123'] = ok({ ...analysis, quota: undefined });
+      renderScan();
+
+      expect(await screen.findByText('글렌 12년')).toBeInTheDocument();
+      expect(await screen.findByText('오늘 3장 남음')).toBeInTheDocument();
+      expect(requestsTo('analyses/123')).toHaveLength(1);
+      expect(requestsTo('quota')).toHaveLength(1);
+      expect(requestsTo('analyses')).toHaveLength(0);
+    });
+
+    it('로그인하면 보던 결과 주소로 돌아온다', () => {
+      clearAuthSession();
+      openResult();
+
+      expect(router.replace).toHaveBeenCalledWith(
+        '/login?returnTo=%2Flabel-scan%3FanalysisId%3D123&required=1',
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('없는 결과는 안내하고 새로 찾을 수 있게 한다', async () => {
+      handlers['analyses/123'] = fail(404, 'ANALYSIS_NOT_FOUND', '없음');
+      openResult();
+
+      fireEvent.click(await screen.findByText('새 사진으로 찾기'));
+      expect(await screen.findByText('사진 촬영')).toBeInTheDocument();
+      expect(window.location.search).toBe('');
+      expect(requestsTo('analyses/123')).toHaveLength(1);
+    });
+
+    it.each(['abc', '0', '-1', '1.5', '99999999999999999999', ''])(
+      '잘못된 ID "%s"는 조회하지 않는다',
+      async (analysisId) => {
+        openResult(analysisId);
+        expect(
+          await screen.findByText('검색 결과를 볼 수 없어요'),
+        ).toBeInTheDocument();
+        await waitFor(() => expect(requestsTo('quota')).toHaveLength(1));
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('연결이 끊기면 사용자가 결과 조회만 다시 한다', async () => {
+      handlers['analyses/123'] = () =>
+        Promise.reject(new TypeError('Failed to fetch'));
+      openResult();
+      const retry = await screen.findByText('다시 불러오기');
+      expect(requestsTo('analyses/123')).toHaveLength(1);
+
+      handlers['analyses/123'] = ok(analysis);
+      fireEvent.click(retry);
+      expect(await screen.findByText('글렌 12년')).toBeInTheDocument();
+      expect(requestsTo('analyses')).toHaveLength(0);
+    });
+
+    it('남은 장수가 없어도 복원한 결과로 추가를 요청한다', async () => {
+      handlers.quota = ok({ ...quota, used: 10, remaining: 0 });
+      handlers['analyses/123'] = ok(noMatch);
+      handlers['registration-requests'] = ok({
+        registrationId: 1,
+        analysisId: 123,
+      });
+      openResult();
+      await screen.findByText('오늘 0장 남음');
+      expect(screen.queryByText('다시 찾기')).toBeNull();
+
+      fireEvent.click(screen.getByText('위스키 추가 요청'));
+      fireEvent.click(screen.getByText('추가 요청 보내기'));
+      expect(
+        await screen.findByText('추가 요청을 접수했어요'),
+      ).toBeInTheDocument();
+      expect(requestsTo('registration-requests')).toHaveLength(1);
+      expect(requestsTo('analyses')).toHaveLength(0);
+    });
+
+    it('이미 접수한 결과는 다시 요청할 수 없다', async () => {
+      handlers['analyses/123'] = ok({
+        ...noMatch,
+        registrationRequested: true,
+      });
+      openResult();
+
+      expect(
+        await screen.findByText('추가 요청을 접수했어요'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('위스키 추가 요청')).toBeNull();
+    });
+
+    it('만료된 사진 주소를 갱신하고, 새 주소도 바로 실패하면 조회를 멈춘다', async () => {
+      let version = 0;
+      handlers['analyses/123'] = () => {
+        version += 1;
+        return ok({ ...noMatch, photoUrl: `https://photo.test/${version}` })();
+      };
+      const startedAt = Date.now();
+      const now = vi.spyOn(Date, 'now').mockReturnValue(startedAt);
+      const findPhoto = (expected: number) =>
+        waitFor(() =>
+          expect(savedPhoto()).toHaveAttribute(
+            'src',
+            `https://photo.test/${expected}`,
+          ),
+        );
+      openResult();
+      await findPhoto(1);
+      fireEvent.error(savedPhoto() as HTMLElement);
+      await findPhoto(2);
+
+      now.mockReturnValue(startedAt + 5 * 60 * 1000);
+      fireEvent.error(savedPhoto() as HTMLElement);
+      await findPhoto(3);
+
+      fireEvent.error(savedPhoto() as HTMLElement);
+      await act(async () => {});
+      expect(savedPhoto()).toBeNull();
+      expect(requestsTo('analyses/123')).toHaveLength(3);
+      expect(screen.getByText('위스키 추가 요청')).toBeInTheDocument();
+      expect(requestsTo('analyses')).toHaveLength(0);
+    });
+
+    it('HEIC 사진은 서버가 변환한 사진으로 보여 준다', async () => {
+      handlers.analyses = ok(noMatch);
+      handlers['analyses/123'] = ok({
+        ...noMatch,
+        photoUrl: 'https://photo.test/converted',
+      });
+      renderScan();
+      await screen.findByText('사진 촬영');
+      selectPhoto(photo(3, 'image/heic'));
+
+      expect(await screen.findByAltText('선택한 라벨 사진')).toHaveAttribute(
+        'src',
+        'https://photo.test/converted',
+      );
+      expect(requestsTo('analyses/123')).toHaveLength(1);
+      expect(requestsTo('analyses')).toHaveLength(1);
+    });
+
+    it('복원한 결과에서 다시 찾으면 새 사진 한 장만 보내고 주소를 바꾼다', async () => {
+      handlers['analyses/123'] = ok({
+        ...noMatch,
+        outcome: 'UNREADABLE',
+        registrationAvailable: false,
+      });
+      handlers.analyses = ok({ ...analysis, analysisId: 456 });
+      openResult();
+      await screen.findByText('오늘 3장 남음');
+      const openPicker = vi
+        .spyOn(HTMLInputElement.prototype, 'click')
+        .mockImplementation(() => {});
+      fireEvent.click(screen.getByText('다시 찾기'));
+      expect(openPicker).toHaveBeenCalledTimes(1);
+
+      selectPhoto();
+      selectPhoto();
+      expect(await screen.findByText('글렌 12년')).toBeInTheDocument();
+      expect(window.location.search).toBe('?analysisId=456');
+      expect(requestsTo('analyses')).toHaveLength(1);
+    });
+
+    it('보던 중 계정이 바뀌면 이전 계정의 결과를 조회하지 않는다', async () => {
+      handlers['analyses/123'] = ok(analysis);
+      openResult();
+      await screen.findByText('글렌 12년');
+
+      act(() => logIn(2));
+      expect(screen.queryByText('글렌 12년')).toBeNull();
+      expect(await screen.findByText('사진 촬영')).toBeInTheDocument();
+      expect(window.location.search).toBe('');
+      expect(requestsTo('analyses/123')).toHaveLength(1);
+    });
   });
 });
