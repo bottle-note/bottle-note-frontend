@@ -6,6 +6,7 @@ export const ROUTES = {
   WHISKEY_TAROT: '/whiskey-tarot',
   WHISKEY_MBTI: '/whiskey-mbti',
   BARTENDER_NOTE: '/bartender-note',
+  LABEL_SCAN: '/label-scan',
   OAUTH: {
     KAKAO: '/oauth/kakao',
   },

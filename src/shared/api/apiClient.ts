@@ -18,6 +18,11 @@ const isAbortError = (error: unknown) =>
   'name' in error &&
   error.name === 'AbortError';
 
+const serializeBody = (data?: any) => {
+  if (data instanceof FormData) return data;
+  return data ? JSON.stringify(data) : undefined;
+};
+
 interface ApiClientOptions extends RequestInit {
   authRequired?: boolean; // 인증 토큰 사용 여부 (기본: true)
   baseUrl?: 'bottle-api' | 'api' | 'bottle-api/v2'; // API 기본 경로 (기본: 'bottle-api')
@@ -68,7 +73,11 @@ class ApiClient {
       headers.set('Authorization', `Bearer ${session.accessToken}`);
     }
 
-    if (!headers.has('Content-Type')) {
+    // multipart 경계(boundary)는 브라우저만 알 수 있으므로 FormData에는 Content-Type을 지정하지 않는다.
+    if (
+      !headers.has('Content-Type') &&
+      !(fetchOptions.body instanceof FormData)
+    ) {
       headers.set('Content-Type', 'application/json');
     }
 
@@ -119,7 +128,12 @@ class ApiClient {
           result?.errors?.[0]?.message ||
           result?.message ||
           'API request failed';
-        throw new ApiError(errorMessage, response, result?.errors?.[0]?.code);
+        throw new ApiError(
+          errorMessage,
+          response,
+          result?.errors?.[0]?.code,
+          result?.meta,
+        );
       }
 
       return result;
@@ -157,7 +171,7 @@ class ApiClient {
     return this.request<T>(endpoint, {
       ...options,
       method: 'POST',
-      body: data ? JSON.stringify(data) : undefined,
+      body: serializeBody(data),
     });
   }
 

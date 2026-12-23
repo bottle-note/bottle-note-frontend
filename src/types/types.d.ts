@@ -1,5 +1,12 @@
+import type { LabelScanRequest } from './LabelScanBridge';
+
 declare global {
   interface Window {
+    AppBridge?: {
+      scanLabel?: {
+        postMessage: (request: LabelScanRequest) => Promise<unknown>;
+      };
+    };
     BottleNoteApp?: {
       safeArea?: { top: number; bottom: number };
     };
