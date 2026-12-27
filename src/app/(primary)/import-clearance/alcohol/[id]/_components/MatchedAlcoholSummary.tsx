@@ -16,9 +16,11 @@ export function MatchedAlcoholSummary({ alcohol, declarationId }: Props) {
       ? alcohol.abv
       : `${alcohol.abv}%`
     : null;
-  const metadata = [alcohol.korCategory, region, abv]
-    .filter(Boolean)
-    .join(' · ');
+  const metadata = Object.entries({
+    category: alcohol.korCategory,
+    region,
+    abv,
+  }).filter(([, value]) => value);
   const flavorTags = (alcohol.alcoholsTastingTags ?? []).slice(0, 4);
 
   return (
@@ -30,7 +32,20 @@ export function MatchedAlcoholSummary({ alcohol, declarationId }: Props) {
       <AlcoholDetailItem
         variant="card"
         alcohol={{ ...alcohol, imageUrl: alcohol.alcoholUrlImg }}
-        description={metadata}
+        description={
+          metadata.length > 0 && (
+            <span className="flex flex-wrap gap-x-12 overflow-hidden">
+              {metadata.map(([key, part]) => (
+                <span
+                  key={key}
+                  className="relative before:absolute before:-left-8 before:content-['·']"
+                >
+                  {part}
+                </span>
+              ))}
+            </span>
+          )
+        }
         onClick={() =>
           trackGA4Event('select_import_clearance_alcohol', {
             declaration_id: String(declarationId),

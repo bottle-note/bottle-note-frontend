@@ -20,15 +20,17 @@ export default function MyBottleAlcoholItem({ info, action, children }: Props) {
         korName: info.alcoholKorName,
         engName: info.alcoholEngName,
       }}
-      imageBadge={
-        info.isHot && (
-          <Label
-            name={LABEL_NAMES.HOT_5}
-            styleClass="label-selected px-6 py-2 text-10 font-bold"
-          />
-        )
+      description={
+        <span className="flex flex-wrap items-center gap-4">
+          {info.korCategoryName}
+          {info.isHot && (
+            <Label
+              name={LABEL_NAMES.HOT_5}
+              styleClass="label-selected px-6 py-2 text-10 font-bold"
+            />
+          )}
+        </span>
       }
-      description={info.korCategoryName}
       action={action}
     >
       {children}

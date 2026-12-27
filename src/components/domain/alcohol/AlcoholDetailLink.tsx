@@ -11,6 +11,7 @@ interface Props {
   href?: string;
   children: ReactNode;
   className?: string;
+  variant?: 'default' | 'inline' | 'tile';
   cover?: ReactNode;
   footer?: ReactNode;
   onClick?: () => void;
@@ -23,6 +24,7 @@ export default function AlcoholDetailLink({
   href,
   children,
   className,
+  variant = 'default',
   cover,
   footer,
   onClick,
@@ -31,10 +33,21 @@ export default function AlcoholDetailLink({
   const content = (
     <>
       {cover}
-      <div className="flex min-w-0 items-center gap-12">
+      <div
+        className={cn(
+          'flex min-w-0 items-center gap-12',
+          variant === 'inline' && 'gap-4',
+          variant === 'tile' && 'items-start gap-4 px-8 py-8',
+          variant === 'default' && !footer && 'h-full',
+        )}
+      >
         {children}
         {alcoholId != null && (
-          <ChevronRight aria-hidden size={20} className="shrink-0" />
+          <ChevronRight
+            aria-hidden
+            size={variant === 'default' ? 20 : 16}
+            className={cn('shrink-0', variant === 'tile' && 'mt-1')}
+          />
         )}
       </div>
       {footer}

@@ -17,7 +17,8 @@ interface Props {
     path?: string;
   };
   variant: 'card' | 'row';
-  description?: string | null;
+  description?: ReactNode;
+  alignGridTitles?: boolean;
   highlight?: string | null;
   priority?: boolean;
   imageBadge?: ReactNode;
@@ -34,6 +35,7 @@ export default function AlcoholDetailItem({
   alcohol,
   variant,
   description,
+  alignGridTitles,
   highlight,
   priority,
   imageBadge,
@@ -56,7 +58,8 @@ export default function AlcoholDetailItem({
       className={cn(
         'min-w-0',
         action ? 'flex-1' : 'w-full shrink-0',
-        card ? 'rounded-xl' : 'py-8',
+        card ? 'rounded-xl' : footer ? 'py-12' : 'py-8',
+        alignGridTitles && 'sm:self-stretch',
       )}
     >
       <div className="relative shrink-0">
@@ -75,7 +78,12 @@ export default function AlcoholDetailItem({
           <div className="absolute left-0 top-0">{imageBadge}</div>
         )}
       </div>
-      <div className="min-w-0 flex-1 space-y-8 break-keep text-fg-neutral [overflow-wrap:anywhere]">
+      <div
+        className={cn(
+          'min-w-0 flex-1 space-y-8 break-keep text-fg-neutral [overflow-wrap:anywhere]',
+          alignGridTitles && 'sm:self-start',
+        )}
+      >
         {card && highlight && (
           <Label
             name={highlight}

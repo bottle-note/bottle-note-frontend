@@ -20,9 +20,11 @@ export const PicksListItem = ({ data, isMyPage }: Props) => {
     <MyBottleAlcoholItem
       info={baseMyBottleInfo}
       action={
-        <>
+        <div className="relative">
           {!isMyPage && initialIsPicked && (
-            <p className="text-10 font-bold text-fg-neutral-muted">통했찜</p>
+            <p className="absolute inset-x-0 bottom-full text-center text-10 font-bold text-fg-neutral-muted">
+              통했찜
+            </p>
           )}
           <AlcoholPickButton
             touchTarget
@@ -36,7 +38,7 @@ export const PicksListItem = ({ data, isMyPage }: Props) => {
             tone="brand"
             handleNotLogin={handleLoginModal}
           />
-        </>
+        </div>
       }
     >
       <div className="flex">

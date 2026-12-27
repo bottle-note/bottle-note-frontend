@@ -55,6 +55,7 @@ function HomeRankItem({ item, position, section, ranked }: ItemProps) {
     <li className="flex min-w-0">
       <AlcoholDetailItem
         variant="row"
+        alignGridTitles
         alcohol={item}
         onClick={handleSelect}
         imageBadge={

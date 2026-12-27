@@ -31,7 +31,9 @@ it('수입 신고 매칭 카드의 태그와 설명을 같은 상세 링크에 �
   render(<MatchedAlcoholSummary alcohol={alcohol} declarationId={123} />);
   const link = screen.getByRole('link');
   expect(link).toHaveAttribute('href', '/alcohols/31');
-  expect(within(link).getByText('싱글 몰트 · 아일라 · 46%')).toBeVisible();
+  for (const part of ['싱글 몰트', '아일라', '46%']) {
+    expect(within(link).getByText(part)).toBeVisible();
+  }
   expect(within(link).getByText(alcohol.description)).toBeVisible();
   link.addEventListener('click', (event) => event.preventDefault(), {
     once: true,

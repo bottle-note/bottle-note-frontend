@@ -8,6 +8,7 @@ export default function AlcoholItem({ data }: { data: Alcohol }) {
     <AlcoholDetailLink
       alcoholId={data.alcoholId}
       href={data.path}
+      variant="tile"
       className="w-145 overflow-hidden rounded-lg bg-bg-layer-basement"
       cover={
         <ItemImage
@@ -26,8 +27,8 @@ export default function AlcoholItem({ data }: { data: Alcohol }) {
         </div>
       }
     >
-      <div className="min-w-0 flex-1 py-8 pl-8">
-        <p className="line-clamp-2 h-38 whitespace-normal break-words text-13 font-extrabold text-fg-neutral">
+      <div className="min-w-0 flex-1">
+        <p className="line-clamp-2 h-38 leading-19 whitespace-normal break-words text-13 font-extrabold text-fg-neutral">
           {data.korName}
         </p>
       </div>

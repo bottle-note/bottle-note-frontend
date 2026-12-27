@@ -48,7 +48,7 @@ function AlcoholInfo({ data, handleLogin, isPersonalizedReady = true }: Props) {
             enableModal
           />
         )}
-        <article className="w-2/3 pt-5 pb-[9.15px] text-white space-y-8 overflow-x-hidden">
+        <article className="min-w-0 flex-1 pt-5 pb-[9.15px] text-white space-y-8 overflow-x-hidden">
           <div className="space-y-6">
             <Label
               name={data.korCategory}

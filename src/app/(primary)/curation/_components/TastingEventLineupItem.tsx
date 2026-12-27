@@ -47,7 +47,7 @@ export function TastingEventLineupItem({
           )}
 
           {comment && (
-            <p className="mt-20 text-13 font-medium leading-[1.8] text-fg-neutral-muted">
+            <p className="mt-12 text-13 font-medium leading-[1.8] text-fg-neutral-muted">
               {comment}
             </p>
           )}

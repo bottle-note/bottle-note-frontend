@@ -52,7 +52,7 @@ const ReviewListItem = ({ content, priority = false, onLikeChange }: Props) => {
     <>
       <article className="flex w-full flex-col pt-30 text-fg-neutral">
         {/* 유저 정보 */}
-        <div className="flex flex-col gap-9 mb-20">
+        <div className="mb-5 flex flex-col">
           <div className="flex w-full min-w-0 items-center justify-between gap-8">
             <div className="min-w-0 flex-1 overflow-hidden">
               <UserInfoDisplay
@@ -103,9 +103,10 @@ const ReviewListItem = ({ content, priority = false, onLikeChange }: Props) => {
           <div className="flex w-full min-w-0 items-center justify-between gap-12">
             <AlcoholDetailLink
               alcoholId={content.alcoholId}
-              className="min-w-0 flex-1"
+              variant="inline"
+              className="flex min-h-44 min-w-0 items-center"
             >
-              <p className="min-w-0 flex-1 truncate text-13 text-fg-neutral">
+              <p className="min-w-0 truncate text-13 text-fg-neutral">
                 {content.alcoholName}
               </p>
             </AlcoholDetailLink>
