@@ -2,17 +2,13 @@
 
 import Image from 'next/image';
 import { ChevronRight } from 'lucide-react';
+import type {
+  VisionAlcohol as Product,
+  VisionCandidate,
+} from '@/api/vision/types';
 import Button from '@/components/ui/Button/Button';
 import BaseImage from '@/components/ui/Display/BaseImage';
 import ScanLayout, { type ResultScroll } from './ScanLayout';
-
-interface Product {
-  alcoholId: number;
-  korName: string;
-  engName: string;
-  age: string | null;
-  imageUrl: string | null;
-}
 
 interface Label {
   name: string | null;
@@ -22,7 +18,7 @@ interface Label {
 
 type Result =
   | { outcome: 'MATCHED'; alcohol: Product | null }
-  | { outcome: 'CANDIDATES'; candidates: Product[] }
+  | { outcome: 'CANDIDATES'; candidates: VisionCandidate[] }
   | { outcome: 'NO_MATCH' };
 
 interface Props {
@@ -62,10 +58,33 @@ function ProductPhoto({ product, size }: { product: Product; size: number }) {
   );
 }
 
+function MatchScore({ score }: { score: number }) {
+  return (
+    <span className="mt-8 flex items-center gap-8 text-12 text-fg-neutral-muted">
+      일치도
+      <span
+        role="meter"
+        aria-label="라벨 일치도"
+        aria-valuemin={0}
+        aria-valuemax={1}
+        aria-valuenow={score}
+        aria-valuetext={`1점 만점에 ${score}점`}
+        className="h-4 flex-1 overflow-hidden rounded-full bg-bg-neutral-weak"
+      >
+        <span
+          className="block h-full rounded-full bg-bg-brand-strong"
+          style={{ width: `${score * 100}%` }}
+        />
+      </span>
+    </span>
+  );
+}
+
 function Candidate({
   product,
+  score,
   onSelect,
-}: Pick<Props, 'onSelect'> & { product: Product }) {
+}: Pick<Props, 'onSelect'> & { product: Product; score?: number | null }) {
   return (
     <button
       onClick={() => onSelect(product.alcoholId)}
@@ -82,6 +101,7 @@ function Candidate({
             {product.age}
           </span>
         )}
+        {score != null && <MatchScore score={score} />}
       </span>
       <ChevronRight className="shrink-0 text-fg-neutral-muted" size={20} />
     </button>
@@ -266,6 +286,9 @@ export default function ScanResult({
             <Candidate
               key={product.alcoholId}
               product={product}
+              score={
+                result.candidates.length > 1 ? product.decisionScore : undefined
+              }
               onSelect={onSelect}
             />
           ))}

@@ -37,6 +37,28 @@ describe('라벨 결과 화면', () => {
     fireEvent.click(rows[1]);
     expect(props.onSelect).toHaveBeenCalledWith(12);
   });
+  it.each([[0.96], [null, null], [undefined, undefined]])(
+    '후보가 하나거나 점수가 없으면 일치도 없이 표시한다 (%s, %s)',
+    (...scores) => {
+      const candidates = scores.map((decisionScore, i) => ({
+        alcoholId: i + 1,
+        korName: '위스키 ' + i,
+        engName: 'Glen',
+        age: null,
+        imageUrl: null,
+        decisionScore,
+      }));
+      render(
+        <ScanResult
+          {...props}
+          result={{ outcome: 'CANDIDATES', candidates }}
+        />,
+      );
+      expect(screen.getAllByText(/^위스키 [0-9]/)).toHaveLength(scores.length);
+      expect(screen.queryByRole('meter')).toBeNull();
+    },
+  );
+
   it('남은 장수가 없어도 추가 요청을 열고, 접수한 뒤에는 다시 요청할 수 없다', () => {
     const result = { outcome: 'NO_MATCH' } as const;
     const view = render(<ScanResult {...props} result={result} />);

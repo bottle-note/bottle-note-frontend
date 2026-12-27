@@ -76,6 +76,13 @@ type Handler = () => Response | Promise<Response>;
 
 const ok = (data: unknown) => () =>
   new Response(JSON.stringify({ code: 200, data, errors: [] }));
+const event = (name: string, data: unknown) =>
+  `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+const stream = (body: BodyInit) =>
+  new Response(body, {
+    headers: { 'Content-Type': 'text/event-stream;charset=UTF-8' },
+  });
+const completed = (data: unknown) => () => stream(event('completed', data));
 const fail =
   (status: number, code: string, message: string, charged?: boolean) => () =>
     new Response(
@@ -137,7 +144,7 @@ describe('라벨 스캔', () => {
     logIn();
     delete handlers['analyses/123'];
     handlers.quota = ok(quota);
-    handlers.analyses = ok(analysis);
+    handlers['analyses/stream'] = completed(analysis);
     vi.stubGlobal('fetch', fetchMock);
     vi.spyOn(console, 'error').mockImplementation(() => {});
     URL.createObjectURL = vi.fn(() => 'blob:photo');
@@ -172,7 +179,7 @@ describe('라벨 스캔', () => {
         new Promise<Response>((resolve) => {
           finish = resolve;
         });
-      handlers.analyses = ok(noMatch);
+      handlers['analyses/stream'] = completed(noMatch);
       renderScan();
       if (request === 'registration-requests') {
         await screen.findByText('사진 촬영');
@@ -201,7 +208,7 @@ describe('라벨 스캔', () => {
           finish = resolve;
         });
       const expired = fail(403, 'EXPIRED_TOKEN', '세션 만료');
-      handlers.analyses = stage === '분석 중' ? delayed : expired;
+      handlers['analyses/stream'] = stage === '분석 중' ? delayed : expired;
       handlers['/api/auth/refresh'] = delayed;
       renderScan();
       await screen.findByText('사진 촬영');
@@ -209,7 +216,7 @@ describe('라벨 스캔', () => {
       await waitFor(() => expect(finish).toBeDefined());
       act(() => logIn(2));
       await screen.findByText('사진 촬영');
-      handlers.analyses = ok(analysis);
+      handlers['analyses/stream'] = completed(analysis);
       await act(async () => {
         finish(
           stage === '분석 중'
@@ -223,7 +230,7 @@ describe('라벨 스캔', () => {
         );
         await vi.dynamicImportSettled();
       });
-      expect(requestsTo('analyses')).toHaveLength(1);
+      expect(requestsTo('analyses/stream')).toHaveLength(1);
       expect(getAuthSnapshot().session?.user.userId).toBe(2);
       expect(screen.getByText('사진 촬영')).toBeInTheDocument();
     },
@@ -238,18 +245,178 @@ describe('라벨 스캔', () => {
     selectPhoto();
     fireEvent.click(await screen.findByText('위스키 상세 보기'));
 
-    const requests = requestsTo('analyses');
+    const requests = requestsTo('analyses/stream');
     expect(requests).toHaveLength(1);
     const init = requests[0][1] as RequestInit;
+    expect(init.method).toBe('POST');
+    expect((init.headers as Headers).get('Accept')).toBe('text/event-stream');
+    expect((init.headers as Headers).get('Authorization')).toBe(
+      'Bearer access-token',
+    );
+    expect(requestsTo('analyses')).toHaveLength(0);
     expect((init.body as FormData).getAll('photo')).toHaveLength(1);
     expect((init.headers as Headers).has('Content-Type')).toBe(false);
     expect(router.push).toHaveBeenCalledWith('/alcohols/31');
     expect(screen.queryByText(/장 남/)).toBeNull();
   });
 
+  it('조각난 진행 이벤트를 받아 완료 전에 단계를 바꾸고 한국어 결과를 읽는다', async () => {
+    let channel!: ReadableStreamDefaultController<Uint8Array>;
+    const encoder = new TextEncoder();
+    handlers['analyses/stream'] = () =>
+      stream(
+        new ReadableStream({
+          start(controller) {
+            channel = controller;
+          },
+        }),
+      );
+    renderScan();
+    await screen.findByText('사진 촬영');
+    selectPhoto();
+    await waitFor(() => expect(channel).toBeDefined());
+    const stages = [
+      ['CHECKING_PHOTO', '사진을 확인하고 있어요'],
+      ['READING_LABEL', '라벨을 읽고 있어요'],
+      ['MATCHING', '위스키를 찾고 있어요'],
+      ['FINALIZING', '결과를 저장하고 있어요'],
+    ];
+    for (const [stage, text] of stages) {
+      const frame = event('progress', { stage }).replaceAll('\n', '\r\n');
+      channel.enqueue(encoder.encode(':keep-alive\n\n' + frame.slice(0, -1)));
+      channel.enqueue(encoder.encode(frame.slice(-1)));
+      expect(await screen.findByText(text)).toBeInTheDocument();
+    }
+    const bytes = encoder.encode(event('completed', analysis));
+    const split = bytes.findIndex((byte) => byte > 127) + 1;
+    channel.enqueue(bytes.slice(0, split));
+    channel.enqueue(bytes.slice(split));
+    expect(await screen.findByText('글렌 12년')).toBeInTheDocument();
+    expect(requestsTo('analyses/stream')).toHaveLength(1);
+  });
+
+  it('판독을 생략하고 한 번에 온 여러 이벤트도 서버 순서와 점수대로 표시한다', async () => {
+    const candidates = [0.4, 0.9, 0.9, 0, null].map((decisionScore, i) => ({
+      ...analysis.alcohol,
+      alcoholId: i + 1,
+      korName: `후보 ${i}`,
+      decisionScore,
+    }));
+    handlers['analyses/stream'] = () =>
+      stream(
+        event('progress', { stage: 'CHECKING_PHOTO' }) +
+          event('progress', { stage: 'MATCHING' }) +
+          event('completed', { ...noMatch, outcome: 'CANDIDATES', candidates }),
+      );
+    renderScan();
+    await screen.findByText('사진 촬영');
+    selectPhoto();
+    await screen.findByText('어떤 위스키인가요?');
+    expect(screen.getAllByText(/^후보 /).map((row) => row.textContent)).toEqual(
+      candidates.map((c) => c.korName),
+    );
+    const bars = screen.getAllByRole('meter');
+    expect(bars.map((bar) => bar.getAttribute('aria-valuenow'))).toEqual([
+      '0.4',
+      '0.9',
+      '0.9',
+      '0',
+    ]);
+    expect(
+      bars.map((bar) => (bar.firstElementChild as HTMLElement).style.width),
+    ).toEqual(['40%', '90%', '90%', '0%']);
+    expect(router.push).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('후보 1'));
+    expect(router.push).toHaveBeenCalledWith('/alcohols/2');
+  });
+
+  it.each([true, false, undefined])(
+    'HTTP 200 중 시간 초과가 오면 차감 정보(%s)만 안내하고 한도만 갱신한다',
+    async (charged) => {
+      handlers['analyses/stream'] = () =>
+        stream(
+          event('error', {
+            code: 504,
+            errors: [
+              { code: 'ANALYSIS_TIMEOUT', message: '분석 시간이 초과됐어요' },
+            ],
+            meta: { charged },
+          }),
+        );
+      renderScan();
+      await screen.findByText('사진 촬영');
+      selectPhoto();
+      await screen.findByText('분석 시간이 초과됐어요');
+      if (charged === undefined) expect(screen.queryByText(/차감/)).toBeNull();
+      else
+        expect(
+          screen.getByText(charged ? /1장이 차감/ : /차감되지/),
+        ).toBeInTheDocument();
+      expect(requestsTo('quota')).toHaveLength(2);
+      expect(requestsTo('analyses/stream')).toHaveLength(1);
+      expect(requestsTo('analyses')).toHaveLength(0);
+    },
+  );
+
+  it.each([
+    ':keep-alive\n\n',
+    'event:completed\ndata:{\n\n',
+    event('completed', {}),
+  ])(
+    '종료 이벤트가 없거나 깨지면 대기를 끝내고 한도만 확인한다 (%s)',
+    async (body) => {
+      handlers['analyses/stream'] = () => stream(body);
+      renderScan();
+      await screen.findByText('사진 촬영');
+      selectPhoto();
+      await screen.findByText('검색을 마치지 못했어요');
+      expect(screen.queryByText(/차감/)).toBeNull();
+      expect(requestsTo('quota')).toHaveLength(2);
+      expect(requestsTo('analyses/stream')).toHaveLength(1);
+      expect(requestsTo('analyses')).toHaveLength(0);
+    },
+  );
+
+  it('스트림이 끊기면 한도 응답 전에도 오류를 알리고 재촬영을 잠시 막는다', async () => {
+    let finish!: (response: Response) => void;
+    handlers['analyses/stream'] = () =>
+      stream(event('progress', { stage: 'MATCHING' }));
+    renderScan();
+    await screen.findByText('사진 촬영');
+    handlers.quota = () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      });
+    selectPhoto();
+    await screen.findByText('검색을 마치지 못했어요');
+    await waitFor(() => expect(screen.getByText('다시 찾기')).toBeDisabled());
+    expect(screen.getByText('앨범에서 선택')).toBeDisabled();
+    finish(ok(quota)());
+    await waitFor(() => expect(screen.getByText('다시 찾기')).toBeEnabled());
+    expect(requestsTo('analyses/stream')).toHaveLength(1);
+  });
+
+  it('토큰을 갱신해도 분석 사진은 자동 재전송하지 않는다', async () => {
+    handlers['analyses/stream'] = fail(403, 'EXPIRED_TOKEN', '세션 만료');
+    handlers['/api/auth/refresh'] = () =>
+      new Response(
+        JSON.stringify({
+          accessToken: 'renewed',
+          user: { userId: 1, roles: 'ROLE_USER' },
+        }),
+      );
+    renderScan();
+    await screen.findByText('사진 촬영');
+    selectPhoto();
+    await screen.findByText('검색을 마치지 못했어요');
+    expect(requestsTo('analyses/stream')).toHaveLength(1);
+    expect(requestsTo('analyses')).toHaveLength(0);
+    expect(requestsTo('quota')).toHaveLength(2);
+  });
+
   it('브라우저는 마지막 한 장만 촬영 전에 알린다', async () => {
     handlers.quota = ok({ ...quota, remaining: 1, used: 9 });
-    handlers.analyses = ok({
+    handlers['analyses/stream'] = completed({
       ...analysis,
       quota: { ...quota, remaining: 0, used: 10 },
     });
@@ -279,7 +446,7 @@ describe('라벨 스캔', () => {
             finish = resolve;
           }),
       );
-    handlers.analyses = ok({ ...analysis, quota: undefined });
+    handlers['analyses/stream'] = completed({ ...analysis, quota: undefined });
     renderScan();
     await waitFor(() => expect(requestsTo('quota')).toHaveLength(2));
     expect(screen.queryByText('다시 찾기')).toBeNull();
@@ -302,7 +469,7 @@ describe('라벨 스캔', () => {
       source: 'camera',
     });
     expect(screen.queryByText('사진 촬영')).toBeNull();
-    expect(requestsTo('analyses')).toHaveLength(0);
+    expect(requestsTo('analyses/stream')).toHaveLength(0);
   });
 
   it('캐시만으로 촬영하지 않고 앱 복귀로 한도를 다시 읽어도 한 번만 연다', async () => {
@@ -341,7 +508,7 @@ describe('라벨 스캔', () => {
     expect(postMessage).toHaveBeenLastCalledWith(
       expect.objectContaining({ source: 'album' }),
     );
-    expect(requestsTo('analyses')).toHaveLength(1);
+    expect(requestsTo('analyses/stream')).toHaveLength(1);
   });
 
   it('이전 화면이 없으면 촬영 취소 시 바텐더 노트로 이동한다', async () => {
@@ -376,8 +543,8 @@ describe('라벨 스캔', () => {
     expect(screen.getByText('글렌 12년')).toBeInTheDocument();
     expect(window.location.search).toBe('?analysisId=123');
     expect(router.back).not.toHaveBeenCalled();
-    expect(requestsTo('analyses')).toHaveLength(1);
-    const body = requestsTo('analyses')[0][1]?.body as FormData;
+    expect(requestsTo('analyses/stream')).toHaveLength(1);
+    const body = requestsTo('analyses/stream')[0][1]?.body as FormData;
     expect((body.get('photo') as File).type).toBe('image/jpeg');
   });
 
@@ -391,7 +558,7 @@ describe('라벨 스캔', () => {
     renderScan();
 
     expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(requestsTo('analyses')).toHaveLength(0);
+    expect(requestsTo('analyses/stream')).toHaveLength(0);
   });
 
   it.each([
@@ -420,11 +587,16 @@ describe('라벨 스캔', () => {
     fireEvent.click(refresh);
     expect(await screen.findByText('사진 촬영')).toBeInTheDocument();
     expect(postMessage).not.toHaveBeenCalled();
-    expect(requestsTo('analyses')).toHaveLength(0);
+    expect(requestsTo('analyses/stream')).toHaveLength(0);
   });
 
   it('분석에 실패하면 다시 보내지 않고 한도만 다시 읽는다', async () => {
-    handlers.analyses = fail(502, 'LABEL_READER_REJECTED', '판독 실패', true);
+    handlers['analyses/stream'] = fail(
+      502,
+      'LABEL_READER_REJECTED',
+      '판독 실패',
+      true,
+    );
     renderScan();
     await screen.findByText('사진 촬영');
     selectPhoto();
@@ -434,11 +606,12 @@ describe('라벨 스캔', () => {
       screen.getByText('분석 횟수에서 1장이 차감됐어요.'),
     ).toBeInTheDocument();
     await waitFor(() => expect(requestsTo('quota')).toHaveLength(2));
-    expect(requestsTo('analyses')).toHaveLength(1);
+    expect(requestsTo('analyses/stream')).toHaveLength(1);
   });
 
   it('응답을 받지 못하면 차감 여부를 추측하지 않는다', async () => {
-    handlers.analyses = () => Promise.reject(new TypeError('Failed to fetch'));
+    handlers['analyses/stream'] = () =>
+      Promise.reject(new TypeError('Failed to fetch'));
     renderScan();
     await screen.findByText('사진 촬영');
     selectPhoto();
@@ -447,7 +620,7 @@ describe('라벨 스캔', () => {
       await screen.findByText('검색을 마치지 못했어요'),
     ).toBeInTheDocument();
     expect(screen.queryByText(/차감/)).toBeNull();
-    expect(requestsTo('analyses')).toHaveLength(1);
+    expect(requestsTo('analyses/stream')).toHaveLength(1);
   });
 
   it('줄일 수 없는 큰 사진은 보내지 않는다', async () => {
@@ -456,11 +629,11 @@ describe('라벨 스캔', () => {
     selectPhoto(photo(4 * 1024 * 1024 + 1));
 
     expect(await screen.findByText(/사진을 열 수 없어요/)).toBeInTheDocument();
-    expect(requestsTo('analyses')).toHaveLength(0);
+    expect(requestsTo('analyses/stream')).toHaveLength(0);
   });
 
   it('추가 요청이 끊기면 같은 분석 ID로 요청만 다시 보낸다', async () => {
-    handlers.analyses = ok(noMatch);
+    handlers['analyses/stream'] = completed(noMatch);
     handlers['registration-requests'] = fail(500, 'UNKNOWN_ERROR', '오류');
     renderScan();
     await screen.findByText('사진 촬영');
@@ -486,7 +659,7 @@ describe('라벨 스캔', () => {
       ([, init]) => init?.body,
     );
     expect(bodies).toEqual(['{"analysisId":123}', '{"analysisId":123}']);
-    expect(requestsTo('analyses')).toHaveLength(1);
+    expect(requestsTo('analyses/stream')).toHaveLength(1);
   });
 
   it('계정이 바뀌면 이전 결과를 보여 주지 않는다', async () => {
@@ -523,7 +696,7 @@ describe('라벨 스캔', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-    expect(requestsTo('analyses')).toHaveLength(0);
+    expect(requestsTo('analyses/stream')).toHaveLength(0);
     expect(URL.createObjectURL).not.toHaveBeenCalled();
     expect(screen.getByText('사진 촬영')).toBeInTheDocument();
   });
@@ -540,12 +713,20 @@ describe('라벨 스캔', () => {
     const savedPhoto = () => screen.queryByAltText('선택한 라벨 사진');
 
     const visitDetail = async (client: QueryClient, candidates = false) => {
-      handlers.analyses = ok({
+      handlers['analyses/stream'] = completed({
         ...analysis,
         ...(candidates && {
           outcome: 'CANDIDATES',
           alcohol: null,
-          candidates: [analysis.alcohol],
+          candidates: [
+            { ...analysis.alcohol, decisionScore: 0.9 },
+            {
+              ...analysis.alcohol,
+              alcoholId: 11,
+              korName: '다른 후보',
+              decisionScore: 0.5,
+            },
+          ],
           registrationAvailable: true,
         }),
         photoUrl: 'https://private/photo',
@@ -587,7 +768,9 @@ describe('라벨 스캔', () => {
         client.getQueryData(['vision', 'scan-return']),
       );
       expect(snapshot).toContain('글렌 12년');
-      expect(snapshot).not.toMatch(/private|photoUrl|visibleText|blob:/);
+      expect(snapshot).not.toMatch(
+        /private|photoUrl|visibleText|blob:|decisionScore/,
+      );
       let finish!: (response: Response) => void;
       handlers['analyses/123'] = () =>
         new Promise((resolve) => {
@@ -597,6 +780,7 @@ describe('라벨 스캔', () => {
       window.AppBridge = { scanLabel: { postMessage } };
       const view = renderScan(true, client);
       expect(screen.getByText('글렌 12년')).toBeInTheDocument();
+      expect(screen.queryByRole('meter')).toBeNull();
       expect(screen.getByText('위스키 추가 요청')).toBeDisabled();
       const list = view.container.querySelector('[aria-live="polite"]')!;
       expect(list.scrollTop).toBe(191);
@@ -621,7 +805,7 @@ describe('라벨 스캔', () => {
       expect(reopened.scrollTop).toBe(42);
       expect(reopened).not.toHaveClass('motion-safe:animate-scan-return');
       expect(postMessage).not.toHaveBeenCalled();
-      expect(requestsTo('analyses')).toHaveLength(0);
+      expect(requestsTo('analyses/stream')).toHaveLength(0);
       expect(requestsTo('analyses/123')).toHaveLength(1);
       expect(requestsTo('quota')).toHaveLength(1);
     });
@@ -663,7 +847,7 @@ describe('라벨 스캔', () => {
       fireEvent.click(retry);
       await screen.findByText('일치하는 위스키가 없어요');
       expect(screen.getByText('위스키 추가 요청')).toBeEnabled();
-      expect(requestsTo('analyses')).toHaveLength(0);
+      expect(requestsTo('analyses/stream')).toHaveLength(0);
     });
 
     it.each(['다른 계정', '재로그인', '다른 분석'])(
@@ -703,7 +887,7 @@ describe('라벨 스캔', () => {
 
       expect(window.location.search).toBe('?analysisId=123');
       expect(window.history.length).toBe(historyLength);
-      expect(requestsTo('analyses')).toHaveLength(1);
+      expect(requestsTo('analyses/stream')).toHaveLength(1);
       expect(requestsTo('analyses/123')).toHaveLength(0);
     });
 
@@ -725,7 +909,7 @@ describe('라벨 스캔', () => {
       expect(postMessage).not.toHaveBeenCalled();
       expect(requestsTo('analyses/123')).toHaveLength(1);
       expect(requestsTo('quota')).toHaveLength(1);
-      expect(requestsTo('analyses')).toHaveLength(0);
+      expect(requestsTo('analyses/stream')).toHaveLength(0);
     });
 
     it('로그인하면 보던 결과 주소로 돌아온다', () => {
@@ -770,7 +954,7 @@ describe('라벨 스캔', () => {
       handlers['analyses/123'] = ok(analysis);
       fireEvent.click(retry);
       expect(await screen.findByText('글렌 12년')).toBeInTheDocument();
-      expect(requestsTo('analyses')).toHaveLength(0);
+      expect(requestsTo('analyses/stream')).toHaveLength(0);
     });
 
     it('남은 장수가 없어도 복원한 결과로 추가를 요청한다', async () => {
@@ -790,7 +974,7 @@ describe('라벨 스캔', () => {
         await screen.findByText('추가 요청을 접수했어요'),
       ).toBeInTheDocument();
       expect(requestsTo('registration-requests')).toHaveLength(1);
-      expect(requestsTo('analyses')).toHaveLength(0);
+      expect(requestsTo('analyses/stream')).toHaveLength(0);
     });
 
     it('이미 접수한 결과는 다시 요청할 수 없다', async () => {
@@ -835,11 +1019,11 @@ describe('라벨 스캔', () => {
       expect(savedPhoto()).toBeNull();
       expect(requestsTo('analyses/123')).toHaveLength(3);
       expect(screen.getByText('위스키 추가 요청')).toBeInTheDocument();
-      expect(requestsTo('analyses')).toHaveLength(0);
+      expect(requestsTo('analyses/stream')).toHaveLength(0);
     });
 
     it('HEIC 사진은 서버가 변환한 사진으로 보여 준다', async () => {
-      handlers.analyses = ok(noMatch);
+      handlers['analyses/stream'] = completed(noMatch);
       handlers['analyses/123'] = ok({
         ...noMatch,
         photoUrl: 'https://photo.test/converted',
@@ -853,7 +1037,7 @@ describe('라벨 스캔', () => {
         'https://photo.test/converted',
       );
       expect(requestsTo('analyses/123')).toHaveLength(1);
-      expect(requestsTo('analyses')).toHaveLength(1);
+      expect(requestsTo('analyses/stream')).toHaveLength(1);
     });
 
     it('복원한 결과에서 다시 찾으면 새 사진 한 장만 보내고 주소를 바꾼다', async () => {
@@ -862,7 +1046,7 @@ describe('라벨 스캔', () => {
         outcome: 'UNREADABLE',
         registrationAvailable: false,
       });
-      handlers.analyses = ok({ ...analysis, analysisId: 456 });
+      handlers['analyses/stream'] = completed({ ...analysis, analysisId: 456 });
       openResult();
       await screen.findByText('다시 찾기');
       const openPicker = vi
@@ -875,7 +1059,7 @@ describe('라벨 스캔', () => {
       selectPhoto();
       expect(await screen.findByText('글렌 12년')).toBeInTheDocument();
       expect(window.location.search).toBe('?analysisId=456');
-      expect(requestsTo('analyses')).toHaveLength(1);
+      expect(requestsTo('analyses/stream')).toHaveLength(1);
     });
 
     it('보던 중 계정이 바뀌면 이전 계정의 결과를 조회하지 않는다', async () => {

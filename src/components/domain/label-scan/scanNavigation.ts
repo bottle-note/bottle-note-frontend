@@ -29,7 +29,16 @@ export function rememberScanResult(client: QueryClient, result: ScanReturn) {
       analysisId: analysis.analysisId,
       outcome: analysis.outcome,
       alcohol: analysis.alcohol,
-      candidates: analysis.candidates,
+      // 상세 조회와 같은 형태로 복원해 갱신 순간에 점수 강조가 깜빡이지 않게 한다.
+      candidates: analysis.candidates.map(
+        ({ alcoholId, korName, engName, age, imageUrl }) => ({
+          alcoholId,
+          korName,
+          engName,
+          age,
+          imageUrl,
+        }),
+      ),
       registrationAvailable: analysis.registrationAvailable,
       registrationRequested: analysis.registrationRequested,
       label: null,

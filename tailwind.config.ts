@@ -98,6 +98,7 @@ export const semanticColors = {
         solid: semanticColor('bg-brand-primary-solid'),
       },
       weak: semanticColor('bg-brand-weak'),
+      strong: semanticColor('bg-brand-strong'),
     },
     overlay: {
       DEFAULT: semanticColor('bg-overlay'),

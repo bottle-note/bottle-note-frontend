@@ -205,13 +205,16 @@ function LabelScanSession({
       case 'opening':
         return <Loading />;
       case 'analyzing':
-        return <ScanFeedback state="analyzing" onClose={close} />;
+        return (
+          <ScanFeedback state="analyzing" stage={phase.stage} onClose={close} />
+        );
       case 'failed':
         return (
           <ScanFeedback
             state="failed"
             message={phase.failure.message}
             charged={phase.failure.charged}
+            checkingQuota={scan.checkingQuota}
             remaining={quota?.remaining}
             onRetry={() => openPhoto('camera')}
             onAlbum={() => openPhoto('album')}

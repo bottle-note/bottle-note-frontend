@@ -14,6 +14,17 @@ export interface VisionAlcohol {
   age: string | null;
 }
 
+export type VisionStage =
+  | 'CHECKING_PHOTO'
+  | 'READING_LABEL'
+  | 'MATCHING'
+  | 'FINALIZING';
+
+export interface VisionCandidate extends VisionAlcohol {
+  /** 스트림에만 포함되는 원점수이며 후보별 확률이 아니다. */
+  decisionScore?: number | null;
+}
+
 export interface VisionLabel {
   name: string | null;
   age: number | null;
@@ -31,7 +42,7 @@ export interface VisionAnalysis {
   analysisId: number;
   outcome: VisionOutcome;
   alcohol: VisionAlcohol | null;
-  candidates: VisionAlcohol[];
+  candidates: VisionCandidate[];
   label: VisionLabel | null;
   registrationAvailable: boolean;
   registrationRequested: boolean;
