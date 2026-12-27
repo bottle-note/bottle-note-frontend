@@ -30,6 +30,7 @@ describe('라벨 결과 화면', () => {
     render(
       <ScanResult {...props} result={{ outcome: 'CANDIDATES', candidates }} />,
     );
+    expect(screen.queryByText(/연산을 비교|장 남/)).toBeNull();
     const rows = screen.getAllByRole('button', { name: /위스키 [0-9]/ });
     expect(rows[0]).toHaveTextContent('31');
     expect(props.onSelect).not.toHaveBeenCalled();
@@ -40,6 +41,7 @@ describe('라벨 결과 화면', () => {
     const result = { outcome: 'NO_MATCH' } as const;
     const view = render(<ScanResult {...props} result={result} />);
     expect(screen.queryByText('다시 찾기')).toBeNull();
+    expect(screen.queryByText(/라벨에서 읽은|장 남/)).toBeNull();
     expect(screen.queryByText(/숙성/)).toBeNull();
     fireEvent.click(screen.getByText('위스키 추가 요청'));
     expect(props.onRequest).toHaveBeenCalledOnce();
@@ -69,6 +71,7 @@ describe('라벨 결과 화면', () => {
         submitting
       />,
     );
+    expect(screen.queryByText(/라벨 정보를 확인/)).toBeNull();
     expect(screen.getByText('요청을 보내고 있어요')).toBeDisabled();
   });
   it.each(['pending', 'quotaError'] as const)(

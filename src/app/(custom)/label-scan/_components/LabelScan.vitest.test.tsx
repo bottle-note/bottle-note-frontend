@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   act,
@@ -114,10 +115,16 @@ const logIn = (userId = 1) =>
     },
   });
 
-const renderScan = () =>
+const renderScan = (strict = false, client = new QueryClient()) =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <LabelScan />
+    <QueryClientProvider client={client}>
+      {strict ? (
+        <StrictMode>
+          <LabelScan />
+        </StrictMode>
+      ) : (
+        <LabelScan />
+      )}
     </QueryClientProvider>,
   );
 
@@ -222,8 +229,8 @@ describe('라벨 스캔', () => {
 
   it('연달아 선택해도 사진 한 장만 multipart로 보내고 상세로 이동한다', async () => {
     renderScan();
-    await screen.findByText('오늘 3장 남음');
-    expect(screen.getByText(/12월 24일/)).toBeInTheDocument();
+    await screen.findByText('사진 촬영');
+    expect(screen.queryByText(/장 남|12월 24일/)).toBeNull();
 
     selectPhoto();
     selectPhoto();
@@ -235,13 +242,91 @@ describe('라벨 스캔', () => {
     expect((init.body as FormData).getAll('photo')).toHaveLength(1);
     expect((init.headers as Headers).has('Content-Type')).toBe(false);
     expect(router.push).toHaveBeenCalledWith('/alcohols/31');
-    expect(await screen.findByText('오늘 2장 남음')).toBeInTheDocument();
+    expect(screen.queryByText(/장 남/)).toBeNull();
   });
 
-  it('앱에서 취소하면 분석하지 않고, 사진을 받으면 실제 형식으로 보낸다', async () => {
+  it('브라우저는 마지막 한 장만 촬영 전에 알린다', async () => {
+    handlers.quota = ok({ ...quota, remaining: 1, used: 9 });
+    handlers.analyses = ok({
+      ...analysis,
+      quota: { ...quota, remaining: 0, used: 10 },
+    });
+    renderScan();
+    await screen.findByText('오늘 1장 남았어요');
+    expect(screen.queryByText(/12월 24일/)).toBeNull();
+    selectPhoto();
+    await screen.findByText('위스키 상세 보기');
+    await waitFor(() => expect(screen.queryByText('다시 찾기')).toBeNull());
+    expect(screen.queryByText(/장 남|12월 24일/)).toBeNull();
+  });
+
+  it('분석 응답에 한도가 없으면 재조회 중에도 마지막 사진을 다시 쓰지 않는다', async () => {
+    let finish!: (response: Response) => void;
+    const postMessage = vi.fn().mockResolvedValue({
+      status: 'success',
+      mimeType: 'image/jpeg',
+      base64: btoa('photo'),
+    });
+    window.AppBridge = { scanLabel: { postMessage } };
+    handlers.quota = vi
+      .fn()
+      .mockImplementationOnce(ok({ ...quota, remaining: 1, used: 9 }))
+      .mockImplementation(
+        () =>
+          new Promise<Response>((resolve) => {
+            finish = resolve;
+          }),
+      );
+    handlers.analyses = ok({ ...analysis, quota: undefined });
+    renderScan();
+    await waitFor(() => expect(requestsTo('quota')).toHaveLength(2));
+    expect(screen.queryByText('다시 찾기')).toBeNull();
+    finish(ok({ ...quota, remaining: 0, used: 10 })());
+    await screen.findByText('위스키 상세 보기');
+    expect(screen.queryByText('다시 찾기')).toBeNull();
+    expect(postMessage).toHaveBeenCalledOnce();
+  });
+
+  it('앱은 선택 화면 없이 한 번 열고 취소하면 이전 화면으로 돌아간다', async () => {
+    vi.spyOn(window.history, 'length', 'get').mockReturnValue(2);
+    const postMessage = vi.fn().mockResolvedValue({ status: 'cancelled' });
+    window.AppBridge = { scanLabel: { postMessage } };
+    renderScan(true);
+    await waitFor(() => expect(router.back).toHaveBeenCalledOnce());
+    expect(postMessage).toHaveBeenCalledOnce();
+    expect(postMessage).toHaveBeenCalledWith({
+      remaining: 3,
+      resetsAt: quota.resetsAt,
+      source: 'camera',
+    });
+    expect(screen.queryByText('사진 촬영')).toBeNull();
+    expect(requestsTo('analyses')).toHaveLength(0);
+  });
+
+  it('캐시만으로 촬영하지 않고 앱 복귀로 한도를 다시 읽어도 한 번만 연다', async () => {
+    const client = new QueryClient();
+    const queryKey = ['vision', 'quota', 1];
+    client.setQueryData(queryKey, quota);
+    const postMessage = vi.fn().mockReturnValue(new Promise(() => {}));
+    window.AppBridge = { scanLabel: { postMessage } };
+    handlers.quota = ok({ ...quota, remaining: 1, used: 9 });
+    renderScan(true, client);
+    await waitFor(() =>
+      expect(postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ remaining: 1 }),
+      ),
+    );
+    await act(async () => {
+      await client.refetchQueries({ queryKey });
+    });
+    expect(postMessage).toHaveBeenCalledOnce();
+    expect(screen.queryByText('사진 촬영')).toBeNull();
+  });
+
+  it('앱 카메라 오류 후 앨범에서 사진을 선택할 수 있다', async () => {
     const postMessage = vi
       .fn()
-      .mockResolvedValueOnce({ status: 'cancelled' })
+      .mockResolvedValueOnce({ status: 'error', code: 'CAMERA_UNAVAILABLE' })
       .mockResolvedValueOnce({
         status: 'success',
         mimeType: 'image/jpeg',
@@ -249,18 +334,47 @@ describe('라벨 스캔', () => {
       });
     window.AppBridge = { scanLabel: { postMessage } };
     renderScan();
-
-    fireEvent.click(await screen.findByText('사진 촬영'));
-    expect(postMessage).toHaveBeenCalledWith({
-      remaining: 3,
-      resetsAt: quota.resetsAt,
-      source: 'camera',
-    });
-    await act(async () => {});
-    expect(requestsTo('analyses')).toHaveLength(0);
-
-    fireEvent.click(screen.getByText('앨범에서 선택'));
+    fireEvent.click(await screen.findByText('앨범에서 선택'));
     await screen.findByText('위스키 상세 보기');
+    expect(postMessage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ source: 'album' }),
+    );
+    expect(requestsTo('analyses')).toHaveLength(1);
+  });
+
+  it('이전 화면이 없으면 촬영 취소 시 바텐더 노트로 이동한다', async () => {
+    vi.spyOn(window.history, 'length', 'get').mockReturnValue(1);
+    const postMessage = vi.fn().mockResolvedValue({ status: 'cancelled' });
+    window.AppBridge = { scanLabel: { postMessage } };
+    renderScan();
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith('/bartender-note'),
+    );
+  });
+
+  it('앱 사진을 한 번만 보내고 재촬영을 취소하면 결과를 유지한다', async () => {
+    const postMessage = vi
+      .fn()
+      .mockResolvedValueOnce({
+        status: 'success',
+        mimeType: 'image/jpeg',
+        base64: btoa('photo'),
+      })
+      .mockResolvedValue({ status: 'cancelled' });
+    window.AppBridge = { scanLabel: { postMessage } };
+    renderScan();
+    await screen.findByText('위스키 상세 보기');
+    expect(postMessage).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByText('다시 찾기'));
+    await waitFor(() =>
+      expect(postMessage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ source: 'camera', remaining: 2 }),
+      ),
+    );
+    expect(screen.getByText('글렌 12년')).toBeInTheDocument();
+    expect(window.location.search).toBe('?analysisId=123');
+    expect(router.back).not.toHaveBeenCalled();
+    expect(requestsTo('analyses')).toHaveLength(1);
     const body = requestsTo('analyses')[0][1]?.body as FormData;
     expect((body.get('photo') as File).type).toBe('image/jpeg');
   });
@@ -273,7 +387,6 @@ describe('라벨 스캔', () => {
       scanLabel: { postMessage: vi.fn().mockResolvedValue(response) },
     };
     renderScan();
-    fireEvent.click(await screen.findByText('사진 촬영'));
 
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(requestsTo('analyses')).toHaveLength(0);
@@ -283,14 +396,20 @@ describe('라벨 스캔', () => {
     [{ used: 9, pending: 1, remaining: 0 }, '마지막 사진을 확인 중이에요'],
     [{ used: 10, pending: 0, remaining: 0 }, '오늘 사진을 모두 썼어요'],
   ])('남은 장수가 없으면 상태를 구분한다', async (usage, title) => {
+    const postMessage = vi.fn();
+    window.AppBridge = { scanLabel: { postMessage } };
     handlers.quota = ok({ ...quota, ...usage });
     renderScan();
 
     expect(await screen.findByText(title)).toBeInTheDocument();
+    expect(postMessage).not.toHaveBeenCalled();
+    expect(Boolean(screen.queryByText(/12월 24일/))).toBe(usage.pending === 0);
     expect(screen.queryByText('사진 촬영')).toBeNull();
   });
 
   it('한도 조회에 실패하면 조회만 다시 한다', async () => {
+    const postMessage = vi.fn();
+    window.AppBridge = { scanLabel: { postMessage } };
     handlers.quota = fail(503, 'ANALYSIS_QUOTA_UNAVAILABLE', '확인 불가');
     renderScan();
     const refresh = await screen.findByText('남은 장수 확인');
@@ -298,6 +417,7 @@ describe('라벨 스캔', () => {
     handlers.quota = ok(quota);
     fireEvent.click(refresh);
     expect(await screen.findByText('사진 촬영')).toBeInTheDocument();
+    expect(postMessage).not.toHaveBeenCalled();
     expect(requestsTo('analyses')).toHaveLength(0);
   });
 
@@ -386,8 +506,8 @@ describe('라벨 스캔', () => {
     const postMessage = vi.fn().mockReturnValue(pendingPhoto);
     window.AppBridge = { scanLabel: { postMessage } };
     renderScan();
-    fireEvent.click(await screen.findByText('사진 촬영'));
-    expect(postMessage).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(postMessage).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('사진 촬영')).toBeNull();
 
     act(() => logIn(2));
     await screen.findByText('사진 촬영');
@@ -438,11 +558,14 @@ describe('라벨 스캔', () => {
       view.unmount();
       fetchMock.mockClear();
 
+      const postMessage = vi.fn();
+      window.AppBridge = { scanLabel: { postMessage } };
       handlers['analyses/123'] = ok({ ...analysis, quota: undefined });
       renderScan();
 
       expect(await screen.findByText('글렌 12년')).toBeInTheDocument();
-      expect(await screen.findByText('오늘 3장 남음')).toBeInTheDocument();
+      expect(screen.queryByText(/장 남/)).toBeNull();
+      expect(postMessage).not.toHaveBeenCalled();
       expect(requestsTo('analyses/123')).toHaveLength(1);
       expect(requestsTo('quota')).toHaveLength(1);
       expect(requestsTo('analyses')).toHaveLength(0);
@@ -501,8 +624,8 @@ describe('라벨 스캔', () => {
         analysisId: 123,
       });
       openResult();
-      await screen.findByText('오늘 0장 남음');
-      expect(screen.queryByText('다시 찾기')).toBeNull();
+      await screen.findByText('위스키 추가 요청');
+      await waitFor(() => expect(screen.queryByText('다시 찾기')).toBeNull());
 
       fireEvent.click(screen.getByText('위스키 추가 요청'));
       fireEvent.click(screen.getByText('추가 요청 보내기'));
@@ -584,7 +707,7 @@ describe('라벨 스캔', () => {
       });
       handlers.analyses = ok({ ...analysis, analysisId: 456 });
       openResult();
-      await screen.findByText('오늘 3장 남음');
+      await screen.findByText('다시 찾기');
       const openPicker = vi
         .spyOn(HTMLInputElement.prototype, 'click')
         .mockImplementation(() => {});

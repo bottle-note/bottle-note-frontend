@@ -9,14 +9,13 @@ export interface ScanFailure {
 }
 
 export const PHOTO_FAILURE: ScanFailure = {
-  message: '사진을 열 수 없어요. 다른 사진을 선택해 주세요.',
+  message: '사진을 열 수 없어요',
 };
 
 const NATIVE_MESSAGES: Record<string, string> = {
-  CAMERA_UNAVAILABLE:
-    '카메라를 열지 못했어요. 다시 시도하거나 앨범에서 선택해 주세요.',
-  PHOTO_TOO_LARGE: '사진 용량이 너무 커요. 다른 사진을 선택해 주세요.',
-  BUSY: '이미 사진을 고르고 있어요. 잠시 후 다시 시도해 주세요.',
+  CAMERA_UNAVAILABLE: '카메라를 열지 못했어요',
+  PHOTO_TOO_LARGE: '사진 용량이 너무 커요',
+  BUSY: '이미 사진을 고르고 있어요',
 };
 
 export const getNativeFailure = (code: string): ScanFailure =>

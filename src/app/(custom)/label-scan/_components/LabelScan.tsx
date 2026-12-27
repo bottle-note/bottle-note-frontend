@@ -16,6 +16,7 @@ import { useLabelScan } from './useLabelScan';
 
 interface SessionProps {
   userId: number;
+  autoOpen: boolean;
   /** 화면을 열 때 주소에 있던 분석 ID. 검증하지 않은 값이다. */
   requestedId: string | null;
 }
@@ -27,13 +28,15 @@ export default function LabelScan() {
   const userId = isLoggedIn && user ? user.userId : null;
   const [session, setSession] = useState<{
     userId: number | null;
+    autoOpen: boolean;
     requestedId: string | null;
-  }>({ userId: null, requestedId: null });
+  }>({ userId: null, requestedId: null, autoOpen: false });
 
   if (session.userId !== userId) {
     // 보던 중에 계정이 바뀌었다면 주소의 ID는 이전 계정의 결과이므로 열지 않는다.
     setSession({
       userId,
+      autoOpen: session.userId === null && urlAnalysisId === null,
       requestedId: session.userId === null ? urlAnalysisId : null,
     });
   }
@@ -50,16 +53,30 @@ export default function LabelScan() {
     <LabelScanSession
       key={userId}
       userId={userId}
+      autoOpen={session.autoOpen}
       requestedId={session.requestedId}
     />
   );
 }
 
-function LabelScanSession({ userId, requestedId }: SessionProps) {
+function LabelScanSession({ userId, requestedId, autoOpen }: SessionProps) {
   const router = useRouter();
   const cameraInput = useRef<HTMLInputElement>(null);
   const albumInput = useRef<HTMLInputElement>(null);
-  const scan = useLabelScan(userId, requestedId);
+  const scan = useLabelScan(userId, requestedId, autoOpen);
+
+  const started = useRef(false);
+
+  // 최초 진입에만 카메라를 연다. 앱 복귀 시 한도를 다시 읽어도 재호출하지 않는다.
+  useEffect(() => {
+    if (scan.phase.kind !== 'opening' || started.current) return;
+    if (!scan.quota && !scan.isQuotaError) return;
+    started.current = true;
+    scan.openPhoto('camera', scan.returnToEntry, () => {
+      if (window.history.length > 1) router.back();
+      else router.replace(ROUTES.BARTENDER_NOTE);
+    });
+  }, [router, scan]);
 
   const openPhoto = (source: LabelScanSource) => {
     const input = source === 'camera' ? cameraInput : albumInput;
@@ -102,17 +119,19 @@ function LabelScanSession({ userId, requestedId }: SessionProps) {
         />
       );
     }
-    const resetText = formatResetText(quota.resetsAt);
     if (quotaState === 'exhausted') {
       return (
-        <ScanFeedback state="exhausted" resetText={resetText} onClose={close} />
+        <ScanFeedback
+          state="exhausted"
+          resetText={formatResetText(quota.resetsAt)}
+          onClose={close}
+        />
       );
     }
     return (
       <ScanFeedback
         state="picker"
         remaining={quota.remaining}
-        resetText={resetText}
         onCapture={() => openPhoto('camera')}
         onAlbum={() => openPhoto('album')}
         onClose={close}
@@ -130,6 +149,7 @@ function LabelScanSession({ userId, requestedId }: SessionProps) {
       onCapture={() => openPhoto('camera')}
       onAlbum={() => openPhoto('album')}
       onReturnToEntry={scan.returnToEntry}
+      onRetry={() => scan.openPhoto('camera', scan.returnToEntry)}
       onClose={close}
     />
   );
@@ -158,6 +178,8 @@ function LabelScanSession({ userId, requestedId }: SessionProps) {
   const renderPhase = () => {
     const { phase, quota } = scan;
     switch (phase.kind) {
+      case 'opening':
+        return <Loading />;
       case 'analyzing':
         return <ScanFeedback state="analyzing" onClose={close} />;
       case 'failed':
