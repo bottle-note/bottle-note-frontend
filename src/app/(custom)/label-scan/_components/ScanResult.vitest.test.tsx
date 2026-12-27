@@ -42,7 +42,7 @@ describe('라벨 결과 화면', () => {
   it('단독 1위만 크게 보여 주고 나머지 후보도 직접 선택할 수 있다', () => {
     const onSelect = showCandidates([0.9, 0.06, 0.06, null]);
     expect(
-      screen.getByRole('heading', { name: '가장 비슷한 위스키예요' }),
+      screen.getByRole('heading', { name: '가장 비슷한 위스키' }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: '다른 후보' }),
@@ -51,7 +51,10 @@ describe('라벨 결과 화면', () => {
     expect(rows).toHaveLength(4);
     expect(rows[0]).toHaveTextContent('상세 보기');
     expect(rows[1]).not.toHaveTextContent('상세 보기');
+    expect(screen.queryByText(/비교해/)).toBeNull();
+    expect(screen.queryByText('일치도')).toBeNull();
     expect(rows[0]).toHaveTextContent('일치도 90%');
+    expect(rows[1]).toHaveTextContent('GLEN');
     expect(rows[1]).toHaveAccessibleName(/일치도 6%/);
     expect(rows[2]).toHaveAccessibleName(/일치도 6%/);
     expect(rows[3]).not.toHaveTextContent(/%/);
@@ -66,10 +69,10 @@ describe('라벨 결과 화면', () => {
   it('점수 합계로 나누지 않고 원점수를 각각 퍼센트로 표시한다', () => {
     showCandidates([1, 0.925, 0.03, 0]);
     expect(screen.getAllByText(/%$/).map((el) => el.textContent)).toEqual([
-      '100%',
-      '92.5%',
-      '3%',
-      '0%',
+      '일치도 100%',
+      '일치도 92.5%',
+      '일치도 3%',
+      '일치도 0%',
     ]);
   });
 
@@ -86,9 +89,14 @@ describe('라벨 결과 화면', () => {
       ).toBeInTheDocument();
       expect(screen.queryByText('상세 보기')).toBeNull();
       expect(screen.queryByText('다른 후보')).toBeNull();
-      const column = screen.queryByText('일치도', { selector: 'div > span' });
-      if (scores[0] == null) expect(column).toBeNull();
-      else expect(column).toBeVisible();
+      expect(screen.queryByText('일치도')).toBeNull();
+      expect(screen.queryByText('검색 후보')).toBeNull();
+      expect(screen.queryByText(/비교해/)).toBeNull();
+      if (scores[0] != null) {
+        expect(screen.getAllByText(`일치도 ${scores[0] * 100}%`)).toHaveLength(
+          2,
+        );
+      }
     },
   );
 
@@ -103,9 +111,7 @@ describe('라벨 결과 화면', () => {
     render(
       <ScanResult {...props} result={{ outcome: 'CANDIDATES', candidates }} />,
     );
-    expect(
-      screen.getByText('제품명과 숙성 연수를 비교해 보세요.'),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/비교해/)).toBeNull();
     expect(screen.queryByText(/장 남/)).toBeNull();
     const rows = screen.getAllByRole('button', { name: /위스키 [0-9]/ });
     expect(rows[0]).toHaveTextContent('31');

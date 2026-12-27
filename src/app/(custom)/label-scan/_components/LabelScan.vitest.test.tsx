@@ -316,10 +316,10 @@ describe('라벨 스캔', () => {
       candidates.map((c) => c.korName),
     );
     expect(screen.getAllByText(/%$/).map((el) => el.textContent)).toEqual([
-      '40%',
-      '90%',
-      '90%',
-      '0%',
+      '일치도 40%',
+      '일치도 90%',
+      '일치도 90%',
+      '일치도 0%',
     ]);
     expect(router.push).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('후보 1'));
