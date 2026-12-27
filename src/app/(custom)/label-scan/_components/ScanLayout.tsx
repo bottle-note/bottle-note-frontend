@@ -1,8 +1,15 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, type RefObject, useLayoutEffect } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
 import SafeAreaScreen from '@/components/ui/Layout/SafeAreaScreen';
 
+export interface ResultScroll {
+  ref: RefObject<HTMLDivElement>;
+  initialTop?: number;
+  animate: boolean;
+}
+
 interface Props {
+  scroll?: ResultScroll;
   title: string;
   onClose: () => void;
   onBack?: () => void;
@@ -16,7 +23,14 @@ export default function ScanLayout({
   onBack,
   children,
   actions,
+  scroll,
 }: Props) {
+  const { ref, initialTop } = scroll ?? {};
+  useLayoutEffect(() => {
+    if (ref?.current && initialTop !== undefined)
+      ref.current.scrollTop = initialTop;
+  }, [ref, initialTop]);
+
   return (
     <SafeAreaScreen className="bg-bg-layer-default text-fg-neutral">
       <div className="relative flex h-52 shrink-0 items-center justify-center">
@@ -39,7 +53,8 @@ export default function ScanLayout({
         </button>
       </div>
       <div
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-20 py-16"
+        ref={ref}
+        className={`flex min-h-0 flex-1 flex-col overflow-y-auto px-20 py-16 ${scroll?.animate ? 'motion-safe:animate-scan-return' : ''}`}
         aria-live="polite"
       >
         {children}

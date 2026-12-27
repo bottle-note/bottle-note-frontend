@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { ChevronRight } from 'lucide-react';
 import Button from '@/components/ui/Button/Button';
 import BaseImage from '@/components/ui/Display/BaseImage';
-import ScanLayout from './ScanLayout';
+import ScanLayout, { type ResultScroll } from './ScanLayout';
 
 interface Product {
   alcoholId: number;
@@ -26,6 +26,10 @@ type Result =
   | { outcome: 'NO_MATCH' };
 
 interface Props {
+  scroll?: ResultScroll;
+  restoring?: boolean;
+  checkingQuota?: boolean;
+  onRefresh?: () => void;
   result: Result;
   label: Label | null;
   photoUrl: string | null;
@@ -158,6 +162,10 @@ export function RequestConfirmation({
 
 export default function ScanResult({
   result,
+  scroll,
+  restoring,
+  checkingQuota,
+  onRefresh,
   label,
   photoUrl,
   onPhotoError,
@@ -171,7 +179,7 @@ export default function ScanResult({
   onSearch,
 }: Props) {
   const retry = remaining !== 0 && (
-    <Button variant="text" onClick={onRetry}>
+    <Button variant="text" disabled={checkingQuota} onClick={onRetry}>
       다시 찾기
     </Button>
   );
@@ -181,6 +189,7 @@ export default function ScanResult({
     return (
       <ScanLayout
         title="검색 결과"
+        scroll={scroll}
         onClose={onClose}
         actions={
           <>
@@ -190,6 +199,11 @@ export default function ScanResult({
               </Button>
             ) : (
               <Button onClick={() => onSearch(name)}>이름으로 찾기</Button>
+            )}
+            {onRefresh && (
+              <Button variant="text" onClick={onRefresh}>
+                다시 불러오기
+              </Button>
             )}
             {retry}
           </>
@@ -212,13 +226,18 @@ export default function ScanResult({
     );
   }
 
-  const request = registrationRequested ? (
+  const request = onRefresh ? (
+    <Button variant="secondary" onClick={onRefresh}>
+      다시 불러오기
+    </Button>
+  ) : registrationRequested ? (
     <p className="py-12 text-center text-15 font-bold">
       추가 요청을 접수했어요
     </p>
   ) : (
     registrationAvailable && (
       <Button
+        disabled={restoring}
         onClick={onRequest}
         variant={result.outcome === 'CANDIDATES' ? 'secondary' : 'primary'}
       >
@@ -229,6 +248,7 @@ export default function ScanResult({
   return (
     <ScanLayout
       title="검색 결과"
+      scroll={scroll}
       onClose={onClose}
       actions={
         <>

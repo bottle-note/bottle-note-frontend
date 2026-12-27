@@ -166,6 +166,20 @@ const config: Config = {
       sm: '14px',
     },
     extend: {
+      keyframes: {
+        'scan-detail': {
+          from: { transform: 'translateX(12px)', opacity: '0.85' },
+          to: { transform: 'translateX(0)', opacity: '1' },
+        },
+        'scan-return': {
+          from: { transform: 'translateX(-12px)', opacity: '0.85' },
+          to: { transform: 'translateX(0)', opacity: '1' },
+        },
+      },
+      animation: {
+        'scan-detail': 'scan-detail 180ms ease-out',
+        'scan-return': 'scan-return 130ms ease-out',
+      },
       maxWidth: {
         content: 'var(--content-max-width)',
       },
