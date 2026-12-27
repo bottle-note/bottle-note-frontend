@@ -43,6 +43,36 @@ describe('주류 상세 카드와 목록', () => {
     expect(screen.queryByText(/일치도/)).toBeNull();
   });
 
+  it('지정한 상세 주소와 클릭 집계를 유지하고 찜은 별도로 동작한다', () => {
+    const select = vi.fn();
+    const pick = vi.fn();
+    const onNavigate = vi.fn();
+    render(
+      <AlcoholDetailItem
+        variant="row"
+        alcohol={{ ...alcohol, path: '/alcohols/31?from=home' }}
+        imageBadge="01"
+        action={<button onClick={pick}>찜</button>}
+        onClick={select}
+        onNavigate={onNavigate}
+        footer={<p>피트</p>}
+      >
+        평점 4.1
+      </AlcoholDetailItem>,
+    );
+    const link = screen.getByRole('link');
+    expect(link).toHaveAttribute('href', '/alcohols/31?from=home');
+    expect(link).toHaveAccessibleName(/01 글렌 GLEN 평점 4.1 피트/);
+    fireEvent.click(screen.getByRole('button', { name: '찜' }));
+    expect(pick).toHaveBeenCalledOnce();
+    expect(select).not.toHaveBeenCalled();
+    expect(onNavigate).not.toHaveBeenCalled();
+    fireEvent.click(within(link).getByText('피트'));
+    expect(select).toHaveBeenCalledOnce();
+    expect(onNavigate).toHaveBeenCalledExactlyOnceWith(31);
+    expect(pick).toHaveBeenCalledOnce();
+  });
+
   it('새 탭을 열면 현재 화면의 이동 처리를 실행하지 않는다', () => {
     const onNavigate = vi.fn();
     render(

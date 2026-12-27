@@ -18,6 +18,7 @@ interface Props {
   pickBtnName?: string;
   tone?: 'brand' | 'neutral' | 'brandContrast';
   size?: number;
+  touchTarget?: boolean;
   alcoholId: number;
   alcoholName?: string;
   fontSize?: string;
@@ -35,6 +36,7 @@ const AlcoholPickButton = ({
   pickBtnName,
   tone = 'brandContrast',
   size = 18,
+  touchTarget = false,
   fontSize = 'text-12',
   source,
 }: Props) => {
@@ -85,7 +87,9 @@ const AlcoholPickButton = ({
       } ${
         pickBtnName
           ? 'flex items-center space-x-3'
-          : 'justify-self-end row-start-3'
+          : touchTarget
+            ? 'grid size-44 place-items-center rounded-lg active:bg-bg-layer-default-pressed focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus-ring'
+            : 'justify-self-end row-start-3'
       }`}
       onClick={handleClick}
       aria-label={isPicked ? '찜 취소' : '찜하기'}

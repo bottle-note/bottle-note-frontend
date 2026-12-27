@@ -1,92 +1,36 @@
-import React from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
-import { ROUTES } from '@/constants/routes';
-import Star from '@/components/ui/Display/Star';
-import { truncStr } from '@/utils/truncStr';
 import type { Alcohol } from '@/api/alcohol/types';
-import Fallback from 'public/bottle.svg';
+import AlcoholDetailLink from '@/components/domain/alcohol/AlcoholDetailLink';
+import ItemImage from '@/components/feature/List/_components/ItemImage';
+import Star from '@/components/ui/Display/Star';
 
-type AlcoholImageProps = {
-  imageUrl?: string | null;
-  outerHeightClass?: string;
-  outerWidthClass?: string;
-  innerHeightClass?: string;
-  innerWidthClass?: string;
-  bgColor?: string;
-  blendMode?: string;
-  rounded?: string;
-};
-
-const AlcoholImage: React.FC<AlcoholImageProps> = ({
-  imageUrl,
-  outerHeightClass = '',
-  outerWidthClass = '',
-  innerHeightClass = '',
-  innerWidthClass = '',
-  bgColor = '',
-  blendMode = '',
-  rounded = '',
-}) => {
-  const extractSize = (className: string) => {
-    const match = className.match(/[hw]-\[(\d+)px\]/);
-    return match ? parseInt(match[1]) : 125;
-  };
-
-  const width = extractSize(innerWidthClass);
-  const height = extractSize(innerHeightClass);
-
+export default function AlcoholItem({ data }: { data: Alcohol }) {
   return (
-    <div
-      className={`${outerHeightClass} ${outerWidthClass} ${bgColor} ${blendMode} ${rounded} flex items-center justify-center`}
+    <AlcoholDetailLink
+      alcoholId={data.alcoholId}
+      href={data.path}
+      className="w-145 overflow-hidden rounded-lg bg-bg-layer-basement"
+      cover={
+        <ItemImage
+          src={data.imageUrl}
+          alt=""
+          sizes="125px"
+          className="h-145 w-145 p-10"
+        />
+      }
+      footer={
+        <div className="flex items-end justify-between gap-4 px-8 pb-10 text-fg-brand">
+          <Star rating={data.rating} size={15} align="end" />
+          <p className="min-w-0 truncate text-11 font-bold leading-none tracking-tight">
+            {(data.engCategory || '').toUpperCase()}
+          </p>
+        </div>
+      }
     >
-      <Image
-        src={imageUrl || Fallback}
-        alt=""
-        width={width}
-        height={height}
-        sizes={`${width}px`}
-        className={`${innerHeightClass} ${innerWidthClass} object-contain ${blendMode}`}
-      />
-    </div>
-  );
-};
-
-interface Props {
-  data: Alcohol;
-}
-
-export default function AlcoholItem({ data }: Props) {
-  const { korName, rating, engCategory, imageUrl, path, alcoholId } = data;
-  const href = path ?? ROUTES.ALCOHOL.DETAIL(alcoholId);
-
-  return (
-    <div className="w-145 overflow-hidden rounded-lg">
-      <Link href={href} className="block">
-        <div className="relative flex h-145 w-full shrink-0 items-center justify-center bg-palette-static-white">
-          <AlcoholImage
-            imageUrl={imageUrl}
-            outerHeightClass="h-145"
-            outerWidthClass="w-145"
-            innerHeightClass="h-125"
-            innerWidthClass="w-125"
-            bgColor="bg-palette-static-white"
-            blendMode="mix-blend-multiply dark:mix-blend-normal"
-            rounded="rounded-none"
-          />
-        </div>
-        <div className="h-80 space-y-6 bg-bg-layer-basement px-8 py-10">
-          <div className="h-38 whitespace-normal break-words text-13 font-extrabold text-fg-neutral">
-            {korName && truncStr(korName, 20)}
-          </div>
-          <div className="flex items-end justify-between text-fg-brand">
-            <Star rating={rating} size={15} align="end" />
-            <p className="text-11 font-bold leading-none tracking-tight">
-              {(engCategory || '').toUpperCase()}
-            </p>
-          </div>
-        </div>
-      </Link>
-    </div>
+      <div className="min-w-0 flex-1 py-8 pl-8">
+        <p className="line-clamp-2 h-38 whitespace-normal break-words text-13 font-extrabold text-fg-neutral">
+          {data.korName}
+        </p>
+      </div>
+    </AlcoholDetailLink>
   );
 }

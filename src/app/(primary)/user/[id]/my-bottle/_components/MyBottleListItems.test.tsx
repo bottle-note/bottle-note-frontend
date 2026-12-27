@@ -10,7 +10,7 @@ jest.mock('@/components/feature/List/_components/ItemImage', () => ({
 
 jest.mock('@/components/domain/alcohol/AlcoholPickButton', () => ({
   __esModule: true,
-  default: () => null,
+  default: () => <button>찜 취소</button>,
 }));
 
 jest.mock('@/store/modalStore', () => ({
@@ -42,10 +42,12 @@ describe('MyBottle list items', () => {
       />,
     );
 
-    expect(screen.getByText('내 별점').closest('section')).toHaveClass(
+    expect(screen.getByText('내 별점').closest('article')).toHaveClass(
       'border-stroke-neutral-subtle',
       'text-fg-neutral',
     );
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/alcohols/1');
+    expect(screen.getByRole('link')).toContainElement(screen.getByText('4.0'));
     expect(screen.getByText('내 별점')).toHaveClass('text-fg-neutral-muted');
     expect(screen.getByText('3.5').parentElement).toHaveClass(
       'text-fg-neutral-muted',
@@ -90,10 +92,15 @@ describe('MyBottle list items', () => {
       />,
     );
 
-    expect(screen.getByText('통했찜').closest('section')).toHaveClass(
+    expect(screen.getByText('통했찜').closest('article')).toHaveClass(
       'border-stroke-neutral-subtle',
       'text-fg-neutral',
     );
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/alcohols/1');
+    expect(screen.getByRole('button')).not.toContainElement(
+      screen.getByRole('link'),
+    );
+    expect(screen.getByRole('button').closest('a')).toBeNull();
     expect(screen.getByText('통했찜')).toHaveClass('text-fg-neutral-muted');
     expect(screen.getByText('찜').parentElement).toHaveClass(
       'text-fg-neutral-muted',

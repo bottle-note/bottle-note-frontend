@@ -18,10 +18,9 @@ describe('AlcoholItem', () => {
   it('카드 표면과 텍스트에 테마 역할 토큰을 사용한다', () => {
     render(<AlcoholItem data={alcohol} />);
 
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/alcohols/1');
     expect(screen.getByText('달모어 15년')).toHaveClass('text-fg-neutral');
-    expect(screen.getByText('달모어 15년').parentElement).toHaveClass(
-      'bg-bg-layer-basement',
-    );
+    expect(screen.getByRole('link')).toHaveClass('bg-bg-layer-basement');
     expect(screen.getByText('4.3').parentElement).toHaveClass('text-fg-rating');
     expect(
       screen

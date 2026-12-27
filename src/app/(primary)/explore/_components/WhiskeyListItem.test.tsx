@@ -89,7 +89,9 @@ describe('WhiskeyListItem', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
 
     const detailLinks = screen.getAllByRole('link');
-    expect(detailLinks).toHaveLength(2);
+    expect(detailLinks).toHaveLength(1);
+    expect(detailLinks[0]).toContainElement(screen.getByText('바닐라'));
+    expect(detailLinks[0].querySelector('img')).toBeInTheDocument();
     detailLinks.forEach((link) => {
       expect(link).toHaveAttribute(
         'href',

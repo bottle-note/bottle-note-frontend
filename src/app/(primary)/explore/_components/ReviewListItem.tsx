@@ -2,6 +2,7 @@ import { memo, useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Ellipsis, ThumbsUp, UserRound } from 'lucide-react';
+import AlcoholDetailLink from '@/components/domain/alcohol/AlcoholDetailLink';
 import { ROUTES } from '@/constants/routes';
 import { LABEL_NAMES } from '@/constants/common';
 import { ExploreReview } from '@/api/explore/types';
@@ -100,12 +101,14 @@ const ReviewListItem = ({ content, priority = false, onLikeChange }: Props) => {
             </div>
           </div>
           <div className="flex w-full min-w-0 items-center justify-between gap-12">
-            <Link
-              href={ROUTES.ALCOHOL.DETAIL(content.alcoholId)}
+            <AlcoholDetailLink
+              alcoholId={content.alcoholId}
               className="min-w-0 flex-1"
             >
-              <p className="truncate text-13 text-fg-neutral">{`${content.alcoholName}  >`}</p>
-            </Link>
+              <p className="min-w-0 flex-1 truncate text-13 text-fg-neutral">
+                {content.alcoholName}
+              </p>
+            </AlcoholDetailLink>
 
             {locationName && (
               <div className="flex max-w-[45%] flex-shrink-0 items-center gap-2">
