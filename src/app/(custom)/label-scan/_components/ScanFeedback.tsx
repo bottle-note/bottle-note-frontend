@@ -17,7 +17,7 @@ import ScanLayout from './ScanLayout';
 
 const stageMessages: Record<VisionStage, string> = {
   CHECKING_PHOTO: '사진을 확인하고 있어요',
-  READING_LABEL: '라벨을 읽고 있어요',
+  READING_LABEL: '제품명과 숙성 연수를 읽고 있어요',
   MATCHING: '위스키를 찾고 있어요',
   FINALIZING: '결과를 저장하고 있어요',
 };

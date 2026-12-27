@@ -282,6 +282,11 @@ export default function ScanResult({
           <h1 className="whitespace-nowrap text-22 font-bold">
             어떤 위스키인가요?
           </h1>
+          {result.candidates.length > 1 && (
+            <p className="mt-8 break-keep text-15 text-fg-neutral-muted">
+              제품명과 숙성 연수를 비교해 보세요.
+            </p>
+          )}
           {result.candidates.map((product) => (
             <Candidate
               key={product.alcoholId}

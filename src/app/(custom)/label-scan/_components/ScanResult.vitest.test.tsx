@@ -30,7 +30,10 @@ describe('라벨 결과 화면', () => {
     render(
       <ScanResult {...props} result={{ outcome: 'CANDIDATES', candidates }} />,
     );
-    expect(screen.queryByText(/연산을 비교|장 남/)).toBeNull();
+    expect(
+      screen.getByText('제품명과 숙성 연수를 비교해 보세요.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/장 남/)).toBeNull();
     const rows = screen.getAllByRole('button', { name: /위스키 [0-9]/ });
     expect(rows[0]).toHaveTextContent('31');
     expect(props.onSelect).not.toHaveBeenCalled();
@@ -56,6 +59,7 @@ describe('라벨 결과 화면', () => {
       );
       expect(screen.getAllByText(/^위스키 [0-9]/)).toHaveLength(scores.length);
       expect(screen.queryByRole('meter')).toBeNull();
+      if (scores.length === 1) expect(screen.queryByText(/비교해/)).toBeNull();
     },
   );
 
