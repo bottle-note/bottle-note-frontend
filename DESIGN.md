@@ -111,6 +111,22 @@
 
 접기·펼치기의 버튼 위치와 콘텐츠 구성은 화면에 맞게 정한다. 높이 전환이 맞으면 `AnimatedCollapse`를 재사용하고, 다른 구성이 필요하면 같은 전환 속도·모션 축소 설정·숨김 접근성을 적용한다. 조회 중에는 실제 콘텐츠 배치를 닮은 스켈레톤을 보여주고, 조회 완료 후 콘텐츠로 교체한다.
 
+### 주류 상세 카드와 목록
+
+주류를 눌러 상세로 이동할 때는 [AlcoholDetailItem](src/components/domain/alcohol/AlcoholDetailItem.tsx)을 사용한다. 대표 항목의 유무와 표시 순서는 화면에서 결정한다. [대표 카드와 목록을 함께 쓴 예시](.github/assets/577/candidates.png)와 [목록만 쓴 예시](.github/assets/577/tied-candidates.png)를 참고한다.
+
+- **카드** `variant="card"`는 한 제품에 먼저 주목해야 할 때 한 번 사용한다. 132px 병 사진 옆에 한글명 20px과 영문명 13px을 배치한다. 강조할 정보가 있으면 제품명 위에 공용 `Label`로 표시한다.
+- **목록** `variant="row"`는 여러 제품을 비교할 때 사용한다. 89px 이미지 영역과 한글명 15px, 영문명 13px을 사용하고 행은 구분선으로 나눈다. 강조 정보는 제품 정보 아래에 13px 보조 문구로 둔다. 우선순위를 정할 근거가 없으면 모두 목록으로 보여 준다.
+- **상세 이동**은 사진과 여백을 포함한 항목 전체가 링크 하나를 이룬다. 20px 오른쪽 화살표는 항목 오른쪽 끝의 세로 중앙에 둔다. 설명 안에 같은 목적의 링크나 버튼을 더하지 않는다. 찜·별점처럼 별도 행동이 있으면 그 버튼과 상세 링크를 형제로 배치하는 기존 목록을 사용한다.
+- **상태와 접근성**은 항목 단위로 처리한다. 눌렀을 때는 배경색이 바뀌고, 키보드 초점은 항목 전체에 표시된다. 사진과 화살표는 장식으로 처리하고 제품명은 링크 이름으로 제공한다. 긴 이름은 단어 단위로 줄을 바꾸고, 좁은 화면에서도 화살표 폭을 유지한다.
+- **부가 정보**는 `description`과 `highlight`에 표시할 문구를 전달한다. 값이 없으면 해당 공간도 생략한다. 기본 이동은 링크가 처리한다. 화면이 직접 이동을 처리해야 할 때만 `onNavigate`를 전달한다.
+
+```tsx
+<AlcoholDetailItem variant="card" alcohol={bestMatch} highlight="일치도 90%" />
+<AlcoholDetailItem variant="row" alcohol={candidate} highlight="일치도 6%" />
+<AlcoholDetailItem variant="row" alcohol={alcohol} description="싱글 몰트" />
+```
+
 ### 버튼
 
 일반 행동 버튼은 [Button](src/components/ui/Button/Button.tsx)을 사용한다. `className`은 너비·바깥 여백 등 배치에만 사용하고, 높이·패딩·글자·모서리·상태색을 덮어쓰지 않는다.

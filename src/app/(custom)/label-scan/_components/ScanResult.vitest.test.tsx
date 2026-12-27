@@ -47,10 +47,11 @@ describe('라벨 결과 화면', () => {
     expect(
       screen.getByRole('heading', { name: '다른 후보' }),
     ).toBeInTheDocument();
-    const rows = screen.getAllByRole('button', { name: /후보 [0-9]/ });
+    const rows = screen.getAllByRole('link', { name: /후보 [0-9]/ });
     expect(rows).toHaveLength(4);
-    expect(rows[0]).toHaveTextContent('상세 보기');
-    expect(rows[1]).not.toHaveTextContent('상세 보기');
+    expect(screen.queryByText('상세 보기')).toBeNull();
+    expect(rows[0]).toHaveAttribute('href', '/alcohols/1');
+    expect(rows[2]).toHaveAttribute('href', '/alcohols/3');
     expect(screen.queryByText(/비교해/)).toBeNull();
     expect(screen.queryByText('일치도')).toBeNull();
     expect(rows[0]).toHaveTextContent('일치도 90%');
@@ -113,7 +114,7 @@ describe('라벨 결과 화면', () => {
     );
     expect(screen.queryByText(/비교해/)).toBeNull();
     expect(screen.queryByText(/장 남/)).toBeNull();
-    const rows = screen.getAllByRole('button', { name: /위스키 [0-9]/ });
+    const rows = screen.getAllByRole('link', { name: /위스키 [0-9]/ });
     expect(rows[0]).toHaveTextContent('31');
     expect(props.onSelect).not.toHaveBeenCalled();
     fireEvent.click(rows[1]);

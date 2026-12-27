@@ -768,7 +768,7 @@ describe('라벨 스캔', () => {
       );
       vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(
         function (this: HTMLElement) {
-          return this.tagName === 'BUTTON' ? rowTop : 0;
+          return this.tagName === 'A' ? rowTop : 0;
         },
       );
       await visitDetail(client, true);

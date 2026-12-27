@@ -10,7 +10,7 @@ export interface ResultScroll {
 }
 
 const findCandidate = (list: HTMLElement, alcoholId: number) =>
-  list.querySelector<HTMLElement>(`[data-candidate-id="${alcoholId}"]`);
+  list.querySelector<HTMLElement>(`[data-alcohol-id="${alcoholId}"]`);
 
 export function getScanPosition(
   list: HTMLElement | null,

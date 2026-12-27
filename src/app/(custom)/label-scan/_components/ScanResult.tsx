@@ -1,18 +1,14 @@
 'use client';
 
 import Image from 'next/image';
-import { ChevronRight } from 'lucide-react';
 import type {
   VisionAlcohol as Product,
   VisionCandidate,
   VisionLabel,
 } from '@/api/vision/types';
-import ItemImage from '@/components/feature/List/_components/ItemImage';
-import ItemInfo from '@/components/feature/List/_components/ItemInfo';
-import ListItemLayout from '@/components/feature/List/ListItemLayout';
+import AlcoholDetailItem from '@/components/domain/alcohol/AlcoholDetailItem';
 import Button from '@/components/ui/Button/Button';
 import BaseImage from '@/components/ui/Display/BaseImage';
-import Label from '@/components/ui/Display/Label';
 import ScanLayout, { type ResultScroll } from './ScanLayout';
 
 type Result =
@@ -64,73 +60,27 @@ const matchPercent = new Intl.NumberFormat('ko-KR', {
 
 function Candidate({
   product,
-  score,
-  featured = false,
+  variant,
+  showScore,
   onSelect,
 }: Pick<Props, 'onSelect'> & {
-  product: Product;
-  score?: number | null;
-  featured?: boolean;
+  product: VisionCandidate;
+  variant: 'card' | 'row';
+  showScore: boolean;
 }) {
-  const { alcoholId, korName, engName, imageUrl, age } = product;
-  const match = score == null ? null : `일치도 ${matchPercent.format(score)}`;
-  const ageText = age && !korName.includes(age) ? age : null;
-  const select = () => onSelect(alcoholId);
-
-  if (featured) {
-    return (
-      <button
-        type="button"
-        data-candidate-id={alcoholId}
-        onClick={select}
-        className="mt-16 flex w-full shrink-0 items-center gap-12 text-left active:bg-bg-layer-default-pressed"
-      >
-        <ProductPhoto product={product} size={132} />
-        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-          {match && (
-            <Label
-              name={match}
-              styleClass="label-default mb-8 px-8 py-4 text-13 font-bold"
-            />
-          )}
-          <strong className="block break-keep text-20">{korName}</strong>
-          <span className="mt-4 block text-13 text-fg-neutral-muted">
-            {engName.toUpperCase()}
-          </span>
-          {ageText && <span className="mt-4 block text-13">{ageText}</span>}
-          <span className="mt-16 flex items-center gap-4 text-13 font-semibold">
-            상세 보기 <ChevronRight aria-hidden size={16} />
-          </span>
-        </span>
-      </button>
-    );
-  }
-
+  const { age, korName, decisionScore } = product;
+  const match =
+    showScore && decisionScore != null
+      ? `일치도 ${matchPercent.format(decisionScore)}`
+      : null;
   return (
-    <ListItemLayout className="shrink-0 py-0">
-      <button
-        type="button"
-        data-candidate-id={alcoholId}
-        onClick={select}
-        className="flex w-full items-center gap-12 py-8 text-left active:bg-bg-layer-default-pressed"
-      >
-        <ItemImage
-          key={imageUrl}
-          src={imageUrl ?? ''}
-          alt=""
-          className="rounded-lg"
-        />
-        <div className="min-w-0 flex-1 space-y-8 break-keep [overflow-wrap:anywhere]">
-          <ItemInfo korName={korName} engName={engName} length={null} />
-          {ageText && <p className="text-13">{ageText}</p>}
-          {match && (
-            <p className="text-13 font-semibold text-fg-neutral-muted">
-              {match}
-            </p>
-          )}
-        </div>
-      </button>
-    </ListItemLayout>
+    <AlcoholDetailItem
+      alcohol={product}
+      variant={variant}
+      description={age && !korName.includes(age) ? age : null}
+      highlight={match}
+      onNavigate={onSelect}
+    />
   );
 }
 
@@ -157,15 +107,15 @@ function CandidateResults({
 
   return (
     <>
-      <h1 className="whitespace-nowrap text-20 font-bold">
+      <h1 className="mb-16 whitespace-nowrap text-20 font-bold">
         {featured ? '가장 비슷한 위스키' : '어떤 위스키인가요?'}
       </h1>
       {featured && (
         <>
           <Candidate
-            featured
+            variant="card"
             product={featured}
-            score={featured.decisionScore}
+            showScore
             onSelect={onSelect}
           />
           <h2 className="mt-32 border-b border-stroke-neutral-subtle pb-8 text-16 font-bold">
@@ -177,7 +127,8 @@ function CandidateResults({
         <Candidate
           key={product.alcoholId}
           product={product}
-          score={candidates.length > 1 ? product.decisionScore : undefined}
+          variant="row"
+          showScore={candidates.length > 1}
           onSelect={onSelect}
         />
       ))}
