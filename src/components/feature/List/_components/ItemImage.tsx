@@ -8,9 +8,16 @@ interface Props {
   alt: string;
   className?: string;
   priority?: boolean;
+  sizes?: string;
 }
 
-const ItemImage = ({ src, alt, className, priority = false }: Props) => {
+const ItemImage = ({
+  src,
+  alt,
+  className,
+  priority = false,
+  sizes = '85px',
+}: Props) => {
   return (
     <div
       className={cn(
@@ -26,7 +33,7 @@ const ItemImage = ({ src, alt, className, priority = false }: Props) => {
           className="object-contain w-auto h-auto"
           backgroundClassName="bg-palette-static-white"
           fill
-          sizes="85px"
+          sizes={sizes}
         />
       </div>
     </div>

@@ -5,18 +5,22 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { VisionApi } from '@/api/vision/vision.api';
 import type { VisionAnalysis } from '@/api/vision/types';
-import { rememberScanResult } from '@/components/domain/label-scan/scanNavigation';
+import {
+  rememberScanResult,
+  type ScanPosition,
+} from '@/components/domain/label-scan/scanNavigation';
 import { ROUTES } from '@/constants/routes';
 import { getAuthSnapshot } from '@/lib/auth/session-store';
 import useModalStore from '@/store/modalStore';
 import { ApiError } from '@/utils/ApiError';
+import { getScanPosition } from './ScanLayout';
 import ScanFeedback from './ScanFeedback';
 import ScanResult, { RequestConfirmation } from './ScanResult';
 import { endSessionIfUnauthorized } from './scanErrors';
 
 interface Props {
   userId: number;
-  initialTop?: number;
+  initialPosition?: ScanPosition;
   restoring?: boolean;
   checkingQuota?: boolean;
   onRefresh?: () => void;
@@ -47,7 +51,7 @@ const showAlert = (mainText: string, subText = '') =>
 
 export default function ScanOutcome({
   userId,
-  initialTop,
+  initialPosition,
   restoring,
   checkingQuota,
   onRefresh,
@@ -65,11 +69,14 @@ export default function ScanOutcome({
   const client = useQueryClient();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scroll, setScroll] = useState({
-    initialTop,
-    animate: initialTop !== undefined,
+    position: initialPosition,
+    animate: initialPosition !== undefined,
   });
   const openConfirmation = () => {
-    setScroll({ initialTop: scrollRef.current?.scrollTop, animate: false });
+    setScroll({
+      position: { scrollTop: scrollRef.current?.scrollTop ?? 0 },
+      animate: false,
+    });
     setStep('confirm');
   };
   const [step, setStep] = useState<'result' | 'confirm' | 'registered'>(
@@ -158,7 +165,7 @@ export default function ScanOutcome({
       userId,
       detailId,
       analysis: { ...analysis, registrationAvailable, registrationRequested },
-      scrollTop: scrollRef.current?.scrollTop ?? 0,
+      position: getScanPosition(scrollRef.current, detailId),
       remaining,
     });
     router.push(ROUTES.ALCOHOL.DETAIL(detailId));

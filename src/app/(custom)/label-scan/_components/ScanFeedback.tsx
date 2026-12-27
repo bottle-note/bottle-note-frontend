@@ -11,11 +11,19 @@ import {
   ScanText,
   TimerReset,
 } from 'lucide-react';
+import type { VisionStage } from '@/api/vision/types';
 import Button from '@/components/ui/Button/Button';
 import ScanLayout from './ScanLayout';
 
+const stageMessages: Record<VisionStage, string> = {
+  CHECKING_PHOTO: '사진을 확인하고 있어요',
+  READING_LABEL: '제품명과 숙성 연수를 읽고 있어요',
+  MATCHING: '위스키를 찾고 있어요',
+  FINALIZING: '결과를 저장하고 있어요',
+};
+
 const messages = {
-  analyzing: [LoaderCircle, '위스키를 찾고 있어요'],
+  analyzing: [LoaderCircle, '사진을 준비하고 있어요'],
   registered: [Check, '추가 요청을 접수했어요'],
   UNREADABLE: [Focus, '글자가 잘 안 보여요', '빛을 피해 초점을 맞춰 주세요'],
   NOT_BOTTLE: [ScanText, '위스키 라벨이 안 보여요', '앞면 라벨을 찍어 주세요'],
@@ -33,7 +41,8 @@ interface Props {
 }
 
 type State =
-  | { state: 'analyzing' | 'registered' }
+  | { state: 'analyzing'; stage?: VisionStage }
+  | { state: 'registered' }
   | { state: 'exhausted'; resetText: string }
   | { state: 'pending' | 'quotaError' | 'restoreError'; onRefresh: () => void }
   | { state: 'notFound'; onRestart: () => void }
@@ -49,6 +58,7 @@ type State =
       remaining?: number;
       message?: string;
       charged?: boolean;
+      checkingQuota?: boolean;
       onRetry: () => void;
       onAlbum: () => void;
     };
@@ -85,8 +95,14 @@ function actions(props: Props & State) {
     default:
       return props.remaining !== 0 ? (
         <>
-          <Button onClick={props.onRetry}>다시 찾기</Button>
-          <Button variant="text" onClick={props.onAlbum}>
+          <Button disabled={props.checkingQuota} onClick={props.onRetry}>
+            다시 찾기
+          </Button>
+          <Button
+            variant="text"
+            disabled={props.checkingQuota}
+            onClick={props.onAlbum}
+          >
             앨범에서 선택
           </Button>
         </>
@@ -98,6 +114,10 @@ function actions(props: Props & State) {
 
 export default function ScanFeedback(props: Props & State) {
   const [Icon, title, description] = messages[props.state];
+  const progress =
+    props.state === 'analyzing' && props.stage
+      ? stageMessages[props.stage]
+      : undefined;
   const hint =
     props.state === 'picker' && props.remaining === 1
       ? '오늘 1장 남았어요'
@@ -122,7 +142,9 @@ export default function ScanFeedback(props: Props & State) {
             }
           />
         </div>
-        <h1 className="whitespace-nowrap text-21 font-bold">{title}</h1>
+        <h1 className="whitespace-nowrap text-21 font-bold">
+          {progress ?? title}
+        </h1>
         {hint && (
           <p className="mt-10 whitespace-nowrap text-15 text-fg-neutral-muted">
             {hint}

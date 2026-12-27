@@ -159,7 +159,9 @@ function LabelScanSession({
     <ScanOutcome
       key={analysis.analysisId}
       userId={userId}
-      initialTop={scan.phase.kind === 'saved' ? previous?.scrollTop : undefined}
+      initialPosition={
+        scan.phase.kind === 'saved' ? previous?.position : undefined
+      }
       restoring={restoring}
       checkingQuota={!scan.quota && !scan.isQuotaError}
       onRefresh={restoring && scan.saved.isError ? scan.saved.retry : undefined}
@@ -205,13 +207,16 @@ function LabelScanSession({
       case 'opening':
         return <Loading />;
       case 'analyzing':
-        return <ScanFeedback state="analyzing" onClose={close} />;
+        return (
+          <ScanFeedback state="analyzing" stage={phase.stage} onClose={close} />
+        );
       case 'failed':
         return (
           <ScanFeedback
             state="failed"
             message={phase.failure.message}
             charged={phase.failure.charged}
+            checkingQuota={scan.checkingQuota}
             remaining={quota?.remaining}
             onRetry={() => openPhoto('camera')}
             onAlbum={() => openPhoto('album')}

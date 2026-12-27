@@ -1,6 +1,12 @@
 import { apiClient } from '@/shared/api/apiClient';
 import { ApiResponse } from '@/api/_shared/types';
-import type { VisionAnalysis, VisionQuota, VisionRegistration } from './types';
+import { readAnalysisStream } from './analysisStream';
+import type {
+  VisionAnalysis,
+  VisionQuota,
+  VisionRegistration,
+  VisionStage,
+} from './types';
 
 export const VisionApi = {
   /** 오늘 남은 라벨 분석 횟수를 조회합니다. */
@@ -11,14 +17,19 @@ export const VisionApi = {
   },
 
   /** 사진 한 장을 분석합니다. 호출할 때마다 한 장을 쓸 수 있으므로 자동으로 재시도하지 않습니다. */
-  async analyzePhoto(photo: File): Promise<VisionAnalysis> {
+  async analyzePhoto(
+    photo: File,
+    onProgress: (stage: VisionStage) => void,
+    signal: AbortSignal,
+  ): Promise<VisionAnalysis> {
     const formData = new FormData();
     formData.append('photo', photo);
-    const response = await apiClient.post<ApiResponse<VisionAnalysis>>(
-      '/vision/analyses',
+    const response = await apiClient.post<Response>(
+      '/vision/analyses/stream',
       formData,
+      { responseType: 'event-stream', signal },
     );
-    return response.data;
+    return readAnalysisStream(response, onProgress);
   },
 
   /** 저장된 분석 결과를 조회합니다. 횟수를 차감하지 않습니다. */

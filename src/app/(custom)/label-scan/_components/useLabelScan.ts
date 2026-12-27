@@ -1,7 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { VisionApi } from '@/api/vision/vision.api';
-import type { VisionAnalysis, VisionQuota } from '@/api/vision/types';
+import type {
+  VisionAnalysis,
+  VisionQuota,
+  VisionStage,
+} from '@/api/vision/types';
 import { getAuthSnapshot } from '@/lib/auth/session-store';
 import type { LabelScanSource } from '@/types/LabelScanBridge';
 import { createPhotoFile, isHeicPhoto, preparePhoto } from './labelPhoto';
@@ -20,7 +24,7 @@ import { useSavedAnalysis } from './useSavedAnalysis';
 type Phase =
   | { kind: 'opening' }
   | { kind: 'entry' }
-  | { kind: 'analyzing' }
+  | { kind: 'analyzing'; stage?: VisionStage }
   | { kind: 'failed'; failure: ScanFailure }
   /** 방금 분석한 결과. 고른 사진을 표시할 수 없으면 localPhotoUrl이 null이다. */
   | { kind: 'result'; analysis: VisionAnalysis; localPhotoUrl: string | null }
@@ -84,6 +88,7 @@ export function useLabelScan(
   const saved = useSavedAnalysis(userId, getAnalysisIdToFetch(phase));
   // 상태 갱신 전에 들어온 연타도 막아야 해서 ref를 쓴다.
   const isScanning = useRef(false);
+  const currentUpload = useRef<AbortController | null>(null);
   const isMounted = useRef(false);
   const localPhotoUrl = phase.kind === 'result' ? phase.localPhotoUrl : null;
   const photoUrl = localPhotoUrl ?? saved.analysis?.photoUrl ?? null;
@@ -94,6 +99,7 @@ export function useLabelScan(
     isMounted.current = true;
     return () => {
       isMounted.current = false;
+      currentUpload.current?.abort();
     };
   }, []);
 
@@ -141,15 +147,11 @@ export function useLabelScan(
 
   const handleAnalysisError = async (error: unknown) => {
     if (endSessionIfUnauthorized(error)) return;
-    if (!isQuotaBlocked(error)) {
-      await syncQuota();
-      if (isActive()) showFailure(getAnalysisFailure(error));
-      return;
-    }
+    showFailure(getAnalysisFailure(error));
     const latest = await syncQuota();
-    if (!isActive()) return;
-    if (latest && latest.remaining > 0) showFailure(getAnalysisFailure(error));
-    else setPhase({ kind: 'entry' });
+    if (isActive() && isQuotaBlocked(error) && !latest?.remaining) {
+      setPhase({ kind: 'entry' });
+    }
   };
 
   const analyzePhoto = async (selected: File) => {
@@ -164,12 +166,23 @@ export function useLabelScan(
     }
 
     let analysis: VisionAnalysis;
+    const controller = new AbortController();
+    currentUpload.current = controller;
+    const onProgress = (stage: VisionStage) => {
+      if (isActive()) setPhase({ kind: 'analyzing', stage });
+    };
     try {
-      analysis = await VisionApi.analyzePhoto(photo);
+      analysis = await VisionApi.analyzePhoto(
+        photo,
+        onProgress,
+        controller.signal,
+      );
     } catch (error) {
       // 이전 계정의 401이 새 세션을 끝내지 않게 한다.
       if (isActive()) await handleAnalysisError(error);
       return;
+    } finally {
+      currentUpload.current = null;
     }
     if (!isActive()) return;
     // 결과에서 곧바로 다시 찍어도 새 잔여 장수를 사용한다.
@@ -241,6 +254,7 @@ export function useLabelScan(
     handlePhotoError,
     quota,
     isQuotaError: quotaQuery.isError,
+    checkingQuota: quotaQuery.isFetching,
     refreshQuota: () => void quotaQuery.refetch(),
     openPhoto,
     selectFile: (file: File) => void runExclusively(() => analyzePhoto(file)),

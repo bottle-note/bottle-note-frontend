@@ -24,6 +24,7 @@ const serializeBody = (data?: any) => {
 };
 
 interface ApiClientOptions extends RequestInit {
+  responseType?: 'json' | 'event-stream';
   authRequired?: boolean; // 인증 토큰 사용 여부 (기본: true)
   baseUrl?: 'bottle-api' | 'api' | 'bottle-api/v2'; // API 기본 경로 (기본: 'bottle-api')
   cache?: RequestCache; // 캐시 정책 (기본: 'no-store')
@@ -46,6 +47,7 @@ class ApiClient {
     retryCount = 0,
   ): Promise<T> {
     const {
+      responseType = 'json',
       authRequired = true,
       baseUrl = 'bottle-api',
       cache = 'no-store',
@@ -53,6 +55,9 @@ class ApiClient {
     } = options;
 
     const headers = new Headers(fetchOptions.headers);
+
+    const isStream = responseType === 'event-stream';
+    if (isStream) headers.set('Accept', 'text/event-stream');
 
     let { status, session } = getAuthSnapshot();
 
@@ -98,6 +103,8 @@ class ApiClient {
     try {
       const response = await fetch(requestUrl, requestOptions);
 
+      if (isStream && response.ok) return response as T;
+
       let result;
       try {
         result = await response.json();
@@ -119,8 +126,9 @@ class ApiClient {
             await AuthApi.client.renewToken();
             if (accountChanged()) throw staleRequest();
 
-            // 새 토큰으로 재시도
-            return this.request<T>(endpoint, options, retryCount + 1);
+            // 스트림은 사진 한 장당 한 번만 전송하고 갱신한 토큰은 다음 요청에 쓴다.
+            if (!isStream)
+              return this.request<T>(endpoint, options, retryCount + 1);
           } catch (refreshError) {
             if (accountChanged() && getAuthSnapshot().session)
               throw staleRequest();

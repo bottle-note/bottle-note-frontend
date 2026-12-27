@@ -1,28 +1,19 @@
 'use client';
 
 import Image from 'next/image';
-import { ChevronRight } from 'lucide-react';
+import type {
+  VisionAlcohol as Product,
+  VisionCandidate,
+  VisionLabel,
+} from '@/api/vision/types';
+import AlcoholDetailItem from '@/components/domain/alcohol/AlcoholDetailItem';
 import Button from '@/components/ui/Button/Button';
 import BaseImage from '@/components/ui/Display/BaseImage';
 import ScanLayout, { type ResultScroll } from './ScanLayout';
 
-interface Product {
-  alcoholId: number;
-  korName: string;
-  engName: string;
-  age: string | null;
-  imageUrl: string | null;
-}
-
-interface Label {
-  name: string | null;
-  age: number | null;
-  visibleText: string | null;
-}
-
 type Result =
   | { outcome: 'MATCHED'; alcohol: Product | null }
-  | { outcome: 'CANDIDATES'; candidates: Product[] }
+  | { outcome: 'CANDIDATES'; candidates: VisionCandidate[] }
   | { outcome: 'NO_MATCH' };
 
 interface Props {
@@ -31,7 +22,7 @@ interface Props {
   checkingQuota?: boolean;
   onRefresh?: () => void;
   result: Result;
-  label: Label | null;
+  label: VisionLabel | null;
   photoUrl: string | null;
   onPhotoError?: () => void;
   /** 한도를 확인하지 못했으면 undefined다. */
@@ -62,29 +53,86 @@ function ProductPhoto({ product, size }: { product: Product; size: number }) {
   );
 }
 
+const matchPercent = new Intl.NumberFormat('ko-KR', {
+  style: 'percent',
+  maximumFractionDigits: 1,
+});
+
 function Candidate({
   product,
+  variant,
+  showScore,
   onSelect,
-}: Pick<Props, 'onSelect'> & { product: Product }) {
+}: Pick<Props, 'onSelect'> & {
+  product: VisionCandidate;
+  variant: 'card' | 'row';
+  showScore: boolean;
+}) {
+  const { age, korName, decisionScore } = product;
+  const match =
+    showScore && decisionScore != null
+      ? `일치도 ${matchPercent.format(decisionScore)}`
+      : null;
   return (
-    <button
-      onClick={() => onSelect(product.alcoholId)}
-      className="flex w-full items-center gap-16 border-b border-stroke-neutral-basement py-16 text-left"
-    >
-      <ProductPhoto product={product} size={76} />
-      <span className="min-w-0 flex-1 break-words">
-        <strong className="block text-16">{product.korName}</strong>
-        <span className="mt-4 block text-13 text-fg-neutral-muted">
-          {product.engName}
-        </span>
-        {product.age && !product.korName.includes(product.age) && (
-          <span className="mt-4 block text-13 text-fg-brand">
-            {product.age}
-          </span>
-        )}
-      </span>
-      <ChevronRight className="shrink-0 text-fg-neutral-muted" size={20} />
-    </button>
+    <AlcoholDetailItem
+      alcohol={product}
+      variant={variant}
+      description={age && !korName.includes(age) ? age : null}
+      highlight={match}
+      onNavigate={onSelect}
+    />
+  );
+}
+
+// 서버 순서를 유지하고, 첫 후보가 단독 최고점일 때만 대표로 보여 준다.
+function hasTopMatch(candidates: VisionCandidate[]) {
+  const [first, ...others] = candidates;
+  const score = first?.decisionScore;
+  return (
+    others.length > 0 &&
+    score != null &&
+    score > 0 &&
+    others.every(
+      (item) => item.decisionScore == null || item.decisionScore < score,
+    )
+  );
+}
+
+function CandidateResults({
+  candidates,
+  onSelect,
+}: Pick<Props, 'onSelect'> & { candidates: VisionCandidate[] }) {
+  const featured = hasTopMatch(candidates) ? candidates[0] : null;
+  const rows = featured ? candidates.slice(1) : candidates;
+
+  return (
+    <>
+      <h1 className="mb-16 whitespace-nowrap text-20 font-bold">
+        {featured ? '가장 비슷한 위스키' : '어떤 위스키인가요?'}
+      </h1>
+      {featured && (
+        <>
+          <Candidate
+            variant="card"
+            product={featured}
+            showScore
+            onSelect={onSelect}
+          />
+          <h2 className="mt-32 border-b border-stroke-neutral-subtle pb-8 text-16 font-bold">
+            다른 후보
+          </h2>
+        </>
+      )}
+      {rows.map((product) => (
+        <Candidate
+          key={product.alcoholId}
+          product={product}
+          variant="row"
+          showScore={candidates.length > 1}
+          onSelect={onSelect}
+        />
+      ))}
+    </>
   );
 }
 
@@ -258,18 +306,7 @@ export default function ScanResult({
       }
     >
       {result.outcome === 'CANDIDATES' ? (
-        <>
-          <h1 className="whitespace-nowrap text-22 font-bold">
-            어떤 위스키인가요?
-          </h1>
-          {result.candidates.map((product) => (
-            <Candidate
-              key={product.alcoholId}
-              product={product}
-              onSelect={onSelect}
-            />
-          ))}
-        </>
+        <CandidateResults candidates={result.candidates} onSelect={onSelect} />
       ) : (
         <>
           <h1 className="whitespace-nowrap text-22 font-bold">

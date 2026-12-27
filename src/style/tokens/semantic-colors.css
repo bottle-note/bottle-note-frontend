@@ -27,6 +27,7 @@
   --color-bg-neutral-weak: rgb(var(--palette-neutral-50));
   --color-bg-neutral-solid: rgb(var(--palette-neutral-1000));
   --color-bg-disabled: rgb(var(--palette-neutral-600));
+  --color-bg-brand-strong: rgb(var(--palette-coral-700));
   --color-bg-brand-solid: rgb(var(--palette-coral-600));
   --color-bg-brand-primary-solid: rgb(var(--palette-coral-400));
   --color-bg-brand-solid-pressed: rgb(var(--palette-coral-500));
@@ -102,6 +103,7 @@
   --color-bg-neutral-weak: rgb(var(--palette-oak-900));
   --color-bg-neutral-solid: rgb(var(--palette-oak-50));
   --color-bg-disabled: rgb(var(--palette-oak-800));
+  --color-bg-brand-strong: rgb(var(--palette-coral-500));
   --color-bg-brand-solid: rgb(var(--palette-coral-500));
   --color-bg-brand-primary-solid: rgb(var(--palette-coral-500));
   --color-bg-brand-solid-pressed: rgb(var(--palette-coral-600));
