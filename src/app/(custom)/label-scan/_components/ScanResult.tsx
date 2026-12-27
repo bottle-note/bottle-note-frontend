@@ -58,24 +58,28 @@ function ProductPhoto({ product, size }: { product: Product; size: number }) {
   );
 }
 
-function MatchScore({ score }: { score: number }) {
+const matchPercent = new Intl.NumberFormat('ko-KR', {
+  style: 'percent',
+  maximumFractionDigits: 1,
+});
+
+function MatchScore({
+  score,
+  featured = false,
+}: {
+  score: number;
+  featured?: boolean;
+}) {
   return (
-    <span className="mt-8 flex items-center gap-8 text-12 text-fg-neutral-muted">
-      일치도
-      <span
-        role="meter"
-        aria-label="라벨 일치도"
-        aria-valuemin={0}
-        aria-valuemax={1}
-        aria-valuenow={score}
-        aria-valuetext={`1점 만점에 ${score}점`}
-        className="h-4 w-[min(25vw,116px)] overflow-hidden rounded-full bg-bg-neutral-weak"
-      >
-        <span
-          className="block h-full rounded-full bg-bg-brand-strong"
-          style={{ width: `${score * 100}%` }}
-        />
-      </span>
+    <span
+      className={
+        featured
+          ? 'mt-8 inline-flex items-center gap-4 whitespace-nowrap rounded-lg bg-bg-brand-weak px-8 py-4 text-14 font-bold text-fg-brand'
+          : 'shrink-0 text-14 font-semibold tabular-nums text-fg-neutral-muted'
+      }
+    >
+      <span className={featured ? undefined : 'sr-only'}>일치도</span>{' '}
+      <span>{matchPercent.format(score)}</span>
     </span>
   );
 }
@@ -113,13 +117,14 @@ function Candidate({
             {product.age}
           </span>
         )}
-        {score != null && <MatchScore score={score} />}
+        {featured && score != null && <MatchScore score={score} featured />}
         {featured && (
           <span className="mt-16 flex items-center gap-4 text-14 font-bold">
             상세 보기 <ChevronRight size={16} />
           </span>
         )}
       </span>
+      {!featured && score != null && <MatchScore score={score} />}
       {!featured && (
         <ChevronRight className="shrink-0 text-fg-neutral-muted" size={18} />
       )}
@@ -147,6 +152,8 @@ function CandidateResults({
 }: Pick<Props, 'onSelect'> & { candidates: VisionCandidate[] }) {
   const featured = hasTopMatch(candidates) ? candidates[0] : null;
   const rows = featured ? candidates.slice(1) : candidates;
+  const hasRowScores =
+    candidates.length > 1 && rows.some((row) => row.decisionScore != null);
 
   return (
     <>
@@ -159,15 +166,22 @@ function CandidateResults({
         </p>
       )}
       {featured && (
-        <>
-          <Candidate
-            featured
-            product={featured}
-            score={featured.decisionScore}
-            onSelect={onSelect}
-          />
-          <h2 className="mb-4 mt-28 text-16 font-bold">다른 후보</h2>
-        </>
+        <Candidate
+          featured
+          product={featured}
+          score={featured.decisionScore}
+          onSelect={onSelect}
+        />
+      )}
+      {(featured || hasRowScores) && (
+        <div className="mb-4 mt-28 flex items-center justify-between">
+          <h2 className="text-16 font-bold">
+            {featured ? '다른 후보' : '검색 후보'}
+          </h2>
+          {hasRowScores && (
+            <span className="mr-32 text-13 text-fg-neutral-muted">일치도</span>
+          )}
+        </div>
       )}
       {rows.map((product) => (
         <Candidate

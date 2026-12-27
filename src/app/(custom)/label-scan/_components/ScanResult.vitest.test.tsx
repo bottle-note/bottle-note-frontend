@@ -51,12 +51,26 @@ describe('라벨 결과 화면', () => {
     expect(rows).toHaveLength(4);
     expect(rows[0]).toHaveTextContent('상세 보기');
     expect(rows[1]).not.toHaveTextContent('상세 보기');
-    expect(screen.getAllByRole('meter')).toHaveLength(3);
+    expect(rows[0]).toHaveTextContent('일치도 90%');
+    expect(rows[1]).toHaveAccessibleName(/일치도 6%/);
+    expect(rows[2]).toHaveAccessibleName(/일치도 6%/);
+    expect(rows[3]).not.toHaveTextContent(/%/);
+    expect(screen.queryByRole('meter')).toBeNull();
     expect(onSelect).not.toHaveBeenCalled();
     fireEvent.click(rows[0]);
     expect(onSelect).toHaveBeenLastCalledWith(1);
     fireEvent.click(rows[2]);
     expect(onSelect).toHaveBeenLastCalledWith(3);
+  });
+
+  it('점수 합계로 나누지 않고 원점수를 각각 퍼센트로 표시한다', () => {
+    showCandidates([1, 0.925, 0.03, 0]);
+    expect(screen.getAllByText(/%$/).map((el) => el.textContent)).toEqual([
+      '100%',
+      '92.5%',
+      '3%',
+      '0%',
+    ]);
   });
 
   it.each([
@@ -72,6 +86,9 @@ describe('라벨 결과 화면', () => {
       ).toBeInTheDocument();
       expect(screen.queryByText('상세 보기')).toBeNull();
       expect(screen.queryByText('다른 후보')).toBeNull();
+      const column = screen.queryByText('일치도', { selector: 'div > span' });
+      if (scores[0] == null) expect(column).toBeNull();
+      else expect(column).toBeVisible();
     },
   );
 
@@ -114,7 +131,7 @@ describe('라벨 결과 화면', () => {
         />,
       );
       expect(screen.getAllByText(/^위스키 [0-9]/)).toHaveLength(scores.length);
-      expect(screen.queryByRole('meter')).toBeNull();
+      expect(screen.queryByText(/%|일치도/)).toBeNull();
       if (scores.length === 1) expect(screen.queryByText(/비교해/)).toBeNull();
     },
   );

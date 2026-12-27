@@ -315,16 +315,12 @@ describe('라벨 스캔', () => {
     expect(screen.getAllByText(/^후보 /).map((row) => row.textContent)).toEqual(
       candidates.map((c) => c.korName),
     );
-    const bars = screen.getAllByRole('meter');
-    expect(bars.map((bar) => bar.getAttribute('aria-valuenow'))).toEqual([
-      '0.4',
-      '0.9',
-      '0.9',
-      '0',
+    expect(screen.getAllByText(/%$/).map((el) => el.textContent)).toEqual([
+      '40%',
+      '90%',
+      '90%',
+      '0%',
     ]);
-    expect(
-      bars.map((bar) => (bar.firstElementChild as HTMLElement).style.width),
-    ).toEqual(['40%', '90%', '90%', '0%']);
     expect(router.push).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('후보 1'));
     expect(router.push).toHaveBeenCalledWith('/alcohols/2');
@@ -781,7 +777,7 @@ describe('라벨 스캔', () => {
       const view = renderScan(true, client);
       const list = view.container.querySelector('[aria-live="polite"]')!;
       expect(list.scrollTop).toBe(expectedScroll);
-      expect(screen.queryByRole('meter')).toBeNull();
+      expect(screen.queryByText(/%/)).toBeNull();
     });
 
     it('후보와 스크롤을 먼저 복원하고 조회 후에는 사용자가 옮긴 위치를 유지한다', async () => {
@@ -803,7 +799,7 @@ describe('라벨 스캔', () => {
       window.AppBridge = { scanLabel: { postMessage } };
       const view = renderScan(true, client);
       expect(screen.getByText('글렌 12년')).toBeInTheDocument();
-      expect(screen.queryByRole('meter')).toBeNull();
+      expect(screen.queryByText(/%/)).toBeNull();
       expect(screen.getByText('위스키 추가 요청')).toBeDisabled();
       const list = view.container.querySelector('[aria-live="polite"]')!;
       expect(list.scrollTop).toBe(191);
