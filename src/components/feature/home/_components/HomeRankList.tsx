@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import AlcoholDetailItem from '@/components/domain/alcohol/AlcoholDetailItem';
 import AlcoholPickButton from '@/components/domain/alcohol/AlcoholPickButton';
-import Star from '@/components/ui/Display/Star';
+import AlcoholRatingSummary from '@/components/domain/alcohol/AlcoholRatingSummary';
 import useModalStore from '@/store/modalStore';
 import { trackGA4Event } from '@/utils/analytics/ga4';
 import type { HomeSection } from '@/utils/analytics/types';
@@ -71,7 +71,7 @@ function HomeRankItem({ item, position, section, ranked }: ItemProps) {
             isPicked={isPicked}
             alcoholId={item.alcoholId}
             alcoholName={item.korName}
-            tone="neutral"
+            tone={isPicked ? 'brand' : 'neutral'}
             size={20}
             source="home"
             handleUpdatePicked={() => setIsPicked((prev) => !prev)}
@@ -80,7 +80,7 @@ function HomeRankItem({ item, position, section, ranked }: ItemProps) {
           />
         }
       >
-        <Star rating={item.rating} size={16} tone="brand" />
+        <AlcoholRatingSummary rating={item.rating} count={item.ratingCount} />
       </AlcoholDetailItem>
     </li>
   );

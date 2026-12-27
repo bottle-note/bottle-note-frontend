@@ -28,7 +28,7 @@ describe('주류 상세 카드와 목록', () => {
       expect(link).toHaveAccessibleName(/글렌 GLEN 12년/);
       expect(within(link).getByText('일치도 90%')).toBeVisible();
       expect(within(link).getByAltText('')).toBeInTheDocument();
-      expect(link.querySelector('a,button,[tabindex]')).toBeNull();
+      expect(link.querySelector('a,button,article,[tabindex]')).toBeNull();
       const arrow = link.querySelector('svg')!;
       expect(arrow).toHaveAttribute('aria-hidden', 'true');
       fireEvent.click(arrow);

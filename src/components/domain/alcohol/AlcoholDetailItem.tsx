@@ -94,6 +94,7 @@ export default function AlcoholDetailItem({
           korName={korName}
           engName={engName}
           length={null}
+          clampEnglish={Boolean(action) && !card}
           variant={variant}
         />
         {description && (

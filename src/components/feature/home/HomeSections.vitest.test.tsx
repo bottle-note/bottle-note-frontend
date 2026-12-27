@@ -231,6 +231,7 @@ describe('홈 주간 TOP 5', () => {
     items.forEach((item, index) => {
       expect(item).toHaveTextContent(`0${index + 1}`);
       expect(item).toHaveTextContent(weeklyTop[index].korName);
+      expect(item).toHaveTextContent(/평균 별점.*3.5.*\(10\)/);
     });
 
     const second = within(items[1]).getByRole('link', {

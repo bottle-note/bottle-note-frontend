@@ -1,8 +1,8 @@
-import { Star, UserRound } from 'lucide-react';
 import AlcoholDetailItem from '@/components/domain/alcohol/AlcoholDetailItem';
+import AlcoholRatingSummary from '@/components/domain/alcohol/AlcoholRatingSummary';
+import AlcoholTastingTags from '@/components/domain/alcohol/AlcoholTastingTags';
+import { formatAlcoholDescription } from '@/components/domain/alcohol/formatAlcoholDescription';
 import type { TastingEventAlcohol } from '@/api/curation-v2/types';
-
-const isText = (value?: string | null): value is string => Boolean(value);
 
 interface TastingEventLineupItemProps {
   item: TastingEventAlcohol;
@@ -14,8 +14,6 @@ export function TastingEventLineupItem({
   order,
 }: TastingEventLineupItemProps) {
   const { alcohol, stats, comment } = item;
-  const details = [alcohol.abv && `도수 ${alcohol.abv}%`].filter(isText);
-  const chips = [...(alcohol.selectedTags ?? [])].filter(isText);
   return (
     <AlcoholDetailItem
       variant="row"
@@ -31,21 +29,10 @@ export function TastingEventLineupItem({
           {order}
         </span>
       }
+      description={formatAlcoholDescription(alcohol.korCategory, alcohol.abv)}
       footer={
         <>
-          {chips.length > 0 && (
-            <div className="mt-8 flex w-full flex-wrap gap-6">
-              {chips.map((chip) => (
-                <span
-                  key={chip}
-                  className="label-default px-8 py-4 text-11 font-medium"
-                >
-                  {chip}
-                </span>
-              ))}
-            </div>
-          )}
-
+          <AlcoholTastingTags tags={alcohol.selectedTags ?? []} wrap />
           {comment && (
             <p className="mt-12 text-13 font-medium leading-[1.8] text-fg-neutral-muted">
               {comment}
@@ -54,27 +41,11 @@ export function TastingEventLineupItem({
         </>
       }
     >
-      {details.length > 0 && (
-        <p className="text-13 text-fg-neutral">{details.join(' · ')}</p>
-      )}
-
       {typeof stats?.rating === 'number' && (
-        <div className="flex items-center gap-4 text-fg-neutral-muted">
-          <span className="text-12 font-medium">유저평균</span>
-          <Star
-            aria-hidden
-            className="h-12 w-12 fill-current"
-            strokeWidth={1.5}
-          />
-          <span className="text-12 font-semibold">
-            {stats.rating.toFixed(1)}
-          </span>
-          <span className="ml-2 flex items-center text-11 font-medium">
-            (
-            <UserRound aria-hidden className="h-12 w-12" />
-            {stats.totalRatingsCount ?? 0})
-          </span>
-        </div>
+        <AlcoholRatingSummary
+          rating={stats.rating}
+          count={stats.totalRatingsCount}
+        />
       )}
     </AlcoholDetailItem>
   );

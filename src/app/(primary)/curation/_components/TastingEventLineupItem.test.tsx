@@ -41,10 +41,23 @@ describe('TastingEventLineupItem', () => {
     expect(link).toContainElement(screen.getByText('부드러운 시트러스 향'));
     expect(link).toContainElement(screen.getByText('시트러스'));
     expect(link.querySelector('.lucide-chevron-right')).toBeInTheDocument();
-    expect(screen.getByText('도수 40%')).toHaveClass('text-fg-neutral');
+    expect(screen.getByText('도수 40%')).toHaveClass('text-fg-neutral-muted');
+    expect(link).toHaveTextContent(/4.2.*\(12\)/);
     expect(screen.getByText('부드러운 시트러스 향')).toHaveClass(
       'text-fg-neutral-muted',
     );
+  });
+
+  it('시음 순서와 주종을 유지하고 응답에 없는 평가 수는 생략한다', () => {
+    const item = createItem(123);
+    item.alcohol.korCategory = '싱글 몰트';
+    item.alcohol.abv = '40%';
+    item.stats = { rating: 4.2 };
+    render(<TastingEventLineupItem item={item} order={2} />);
+    expect(screen.getByText('싱글 몰트 · 40%')).toBeInTheDocument();
+    expect(screen.getByText('4.2')).toBeInTheDocument();
+    expect(screen.queryByText(/평가 수/)).toBeNull();
+    expect(screen.getByText('2')).toBeInTheDocument();
   });
 
   it('상세 ID가 없는 수동 라인업에는 상세 Link와 상세보기 안내를 노출하지 않는다', () => {

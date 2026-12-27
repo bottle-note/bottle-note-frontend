@@ -1,11 +1,9 @@
 import { useState } from 'react';
-import Image from 'next/image';
 import AlcoholDetailItem from '@/components/domain/alcohol/AlcoholDetailItem';
-import Star from '@/components/ui/Display/Star';
+import AlcoholRatingSummary from '@/components/domain/alcohol/AlcoholRatingSummary';
 import AlcoholPickButton from '@/components/domain/alcohol/AlcoholPickButton';
 import { Alcohol } from '@/api/alcohol/types';
 import useModalStore from '@/store/modalStore';
-import RatingCountIcon from 'public/icon/rating-count-black.svg';
 
 interface Props {
   data: Alcohol & { hasReviewByMe?: boolean; isMyPage?: boolean };
@@ -24,22 +22,17 @@ const ListItem = ({ data }: Props) => {
       action={
         <AlcoholPickButton
           touchTarget
+          size={22}
           isPicked={isPicked}
           alcoholId={alcoholId}
-          tone="brand"
+          tone={isPicked ? 'brand' : 'neutral'}
           handleUpdatePicked={() => setIsPicked((prev) => !prev)}
           onApiError={() => setIsPicked(initialIsPicked)}
           handleNotLogin={handleLoginModal}
         />
       }
     >
-      <div className="flex flex-wrap items-center gap-4">
-        <Star rating={data.rating} />
-        <span className="flex items-center text-12 text-fg-neutral-muted">
-          (<Image src={RatingCountIcon} alt="평가 참여자 수" />
-          {data.ratingCount ?? 0})
-        </span>
-      </div>
+      <AlcoholRatingSummary rating={data.rating} count={data.ratingCount} />
     </AlcoholDetailItem>
   );
 };

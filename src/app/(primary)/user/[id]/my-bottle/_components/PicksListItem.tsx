@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import AlcoholPickButton from '@/components/domain/alcohol/AlcoholPickButton';
-import { ItemStats } from '@/components/feature/List/_components/ItemStats';
 import useModalStore from '@/store/modalStore';
 import { PickMyBottleListResponse } from '@/types/MyBottle';
 import MyBottleAlcoholItem from './MyBottleAlcoholItem';
@@ -34,20 +33,16 @@ export const PicksListItem = ({ data, isMyPage }: Props) => {
               isMyPage ? () => setIsPicked((prev) => !prev) : undefined
             }
             onApiError={() => setIsPicked(initialIsPicked)}
-            size={25}
-            tone="brand"
+            size={22}
+            tone={isPicked ? 'brand' : 'neutral'}
             handleNotLogin={handleLoginModal}
           />
         </div>
       }
     >
-      <div className="flex">
-        <ItemStats
-          iconSrc="/icon/pick-filled-black.svg"
-          pointContent="찜"
-          countContent={totalPicksCount.toString()}
-        />
-      </div>
+      <p className="text-13 text-fg-neutral-muted">
+        찜 {totalPicksCount.toLocaleString('ko-KR')}
+      </p>
     </MyBottleAlcoholItem>
   );
 };
