@@ -761,6 +761,29 @@ describe('라벨 스캔', () => {
       client.clear();
     });
 
+    it.each([
+      ['화면 안에 있는 후보는 원래 위치에 표시한다', 320, 220, 91],
+      ['하단만 보이던 대표 카드는 목록 상단에 표시한다', 86, 69, 69],
+    ] as const)('상세 복귀 시 %s', async (_, before, after, expectedScroll) => {
+      const client = new QueryClient();
+      let rowTop: number = before;
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(
+        81,
+      );
+      vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(
+        function (this: HTMLElement) {
+          return this.tagName === 'BUTTON' ? rowTop : 0;
+        },
+      );
+      await visitDetail(client, true);
+      rowTop = after;
+      handlers['analyses/123'] = () => new Promise(() => {});
+      const view = renderScan(true, client);
+      const list = view.container.querySelector('[aria-live="polite"]')!;
+      expect(list.scrollTop).toBe(expectedScroll);
+      expect(screen.queryByRole('meter')).toBeNull();
+    });
+
     it('후보와 스크롤을 먼저 복원하고 조회 후에는 사용자가 옮긴 위치를 유지한다', async () => {
       const client = new QueryClient();
       await visitDetail(client, true);

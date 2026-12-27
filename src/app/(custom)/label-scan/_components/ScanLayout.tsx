@@ -1,11 +1,36 @@
 import { type ReactNode, type RefObject, useLayoutEffect } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
+import type { ScanPosition } from '@/components/domain/label-scan/scanNavigation';
 import SafeAreaScreen from '@/components/ui/Layout/SafeAreaScreen';
 
 export interface ResultScroll {
   ref: RefObject<HTMLDivElement>;
-  initialTop?: number;
+  position?: ScanPosition;
   animate: boolean;
+}
+
+const findCandidate = (list: HTMLElement, alcoholId: number) =>
+  list.querySelector<HTMLElement>(`[data-candidate-id="${alcoholId}"]`);
+
+export function getScanPosition(
+  list: HTMLElement | null,
+  alcoholId: number,
+): ScanPosition {
+  const scrollTop = list?.scrollTop ?? 0;
+  if (!list || scrollTop <= 0) return { scrollTop };
+  const row = findCandidate(list, alcoholId);
+  if (!row?.offsetHeight) return { scrollTop };
+  // 카드 하단만 보였어도 높이가 줄어든 행은 화면 밖으로 밀리지 않게 한다.
+  const visibleTop = Math.max(0, row.offsetTop - scrollTop);
+  return { scrollTop, candidate: { alcoholId, visibleTop } };
+}
+
+// F2. 상세 복귀 시 점수와 대표 카드가 사라진 만큼 선택한 행의 위치를 보정한다.
+function getRestoredTop(list: HTMLElement, position: ScanPosition) {
+  const { scrollTop, candidate } = position;
+  if (!candidate) return scrollTop;
+  const row = findCandidate(list, candidate.alcoholId);
+  return row ? Math.max(0, row.offsetTop - candidate.visibleTop) : scrollTop;
 }
 
 interface Props {
@@ -25,11 +50,11 @@ export default function ScanLayout({
   actions,
   scroll,
 }: Props) {
-  const { ref, initialTop } = scroll ?? {};
+  const { ref, position } = scroll ?? {};
   useLayoutEffect(() => {
-    if (ref?.current && initialTop !== undefined)
-      ref.current.scrollTop = initialTop;
-  }, [ref, initialTop]);
+    if (ref?.current && position)
+      ref.current.scrollTop = getRestoredTop(ref.current, position);
+  }, [ref, position]);
 
   return (
     <SafeAreaScreen className="bg-bg-layer-default text-fg-neutral">
@@ -54,7 +79,7 @@ export default function ScanLayout({
       </div>
       <div
         ref={ref}
-        className={`flex min-h-0 flex-1 flex-col overflow-y-auto px-20 py-16 ${scroll?.animate ? 'motion-safe:animate-scan-return' : ''}`}
+        className={`relative flex min-h-0 flex-1 flex-col overflow-y-auto px-20 py-16 ${scroll?.animate ? 'motion-safe:animate-scan-return' : ''}`}
         aria-live="polite"
       >
         {children}

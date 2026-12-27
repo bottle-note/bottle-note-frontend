@@ -69,7 +69,7 @@ function MatchScore({ score }: { score: number }) {
         aria-valuemax={1}
         aria-valuenow={score}
         aria-valuetext={`1점 만점에 ${score}점`}
-        className="h-4 flex-1 overflow-hidden rounded-full bg-bg-neutral-weak"
+        className="h-4 w-[min(25vw,116px)] overflow-hidden rounded-full bg-bg-neutral-weak"
       >
         <span
           className="block h-full rounded-full bg-bg-brand-strong"
@@ -83,16 +83,28 @@ function MatchScore({ score }: { score: number }) {
 function Candidate({
   product,
   score,
+  featured = false,
   onSelect,
-}: Pick<Props, 'onSelect'> & { product: Product; score?: number | null }) {
+}: Pick<Props, 'onSelect'> & {
+  product: Product;
+  score?: number | null;
+  featured?: boolean;
+}) {
   return (
     <button
+      data-candidate-id={product.alcoholId}
       onClick={() => onSelect(product.alcoholId)}
-      className="flex w-full items-center gap-16 border-b border-stroke-neutral-basement py-16 text-left"
+      className={`flex w-full shrink-0 items-center gap-12 text-left active:bg-bg-layer-default-pressed ${
+        featured
+          ? 'mt-16 rounded-2xl border border-stroke-brand-solid px-12 py-20'
+          : 'border-b border-stroke-neutral-basement py-12'
+      }`}
     >
-      <ProductPhoto product={product} size={76} />
+      <ProductPhoto product={product} size={featured ? 120 : 56} />
       <span className="min-w-0 flex-1 break-words">
-        <strong className="block text-16">{product.korName}</strong>
+        <strong className={featured ? 'block text-20' : 'block text-15'}>
+          {product.korName}
+        </strong>
         <span className="mt-4 block text-13 text-fg-neutral-muted">
           {product.engName}
         </span>
@@ -102,9 +114,70 @@ function Candidate({
           </span>
         )}
         {score != null && <MatchScore score={score} />}
+        {featured && (
+          <span className="mt-16 flex items-center gap-4 text-14 font-bold">
+            상세 보기 <ChevronRight size={16} />
+          </span>
+        )}
       </span>
-      <ChevronRight className="shrink-0 text-fg-neutral-muted" size={20} />
+      {!featured && (
+        <ChevronRight className="shrink-0 text-fg-neutral-muted" size={18} />
+      )}
     </button>
+  );
+}
+
+// 서버 순서를 유지하고, 첫 후보가 단독 최고점일 때만 대표로 보여 준다.
+function hasTopMatch(candidates: VisionCandidate[]) {
+  const [first, ...others] = candidates;
+  const score = first?.decisionScore;
+  return (
+    others.length > 0 &&
+    score != null &&
+    score > 0 &&
+    others.every(
+      (item) => item.decisionScore == null || item.decisionScore < score,
+    )
+  );
+}
+
+function CandidateResults({
+  candidates,
+  onSelect,
+}: Pick<Props, 'onSelect'> & { candidates: VisionCandidate[] }) {
+  const featured = hasTopMatch(candidates) ? candidates[0] : null;
+  const rows = featured ? candidates.slice(1) : candidates;
+
+  return (
+    <>
+      <h1 className="whitespace-nowrap text-22 font-bold">
+        {featured ? '가장 비슷한 위스키예요' : '어떤 위스키인가요?'}
+      </h1>
+      {candidates.length > 1 && (
+        <p className="mt-8 break-keep text-15 text-fg-neutral-muted">
+          제품명과 숙성 연수를 비교해 보세요.
+        </p>
+      )}
+      {featured && (
+        <>
+          <Candidate
+            featured
+            product={featured}
+            score={featured.decisionScore}
+            onSelect={onSelect}
+          />
+          <h2 className="mb-4 mt-28 text-16 font-bold">다른 후보</h2>
+        </>
+      )}
+      {rows.map((product) => (
+        <Candidate
+          key={product.alcoholId}
+          product={product}
+          score={candidates.length > 1 ? product.decisionScore : undefined}
+          onSelect={onSelect}
+        />
+      ))}
+    </>
   );
 }
 
@@ -278,26 +351,7 @@ export default function ScanResult({
       }
     >
       {result.outcome === 'CANDIDATES' ? (
-        <>
-          <h1 className="whitespace-nowrap text-22 font-bold">
-            어떤 위스키인가요?
-          </h1>
-          {result.candidates.length > 1 && (
-            <p className="mt-8 break-keep text-15 text-fg-neutral-muted">
-              제품명과 숙성 연수를 비교해 보세요.
-            </p>
-          )}
-          {result.candidates.map((product) => (
-            <Candidate
-              key={product.alcoholId}
-              product={product}
-              score={
-                result.candidates.length > 1 ? product.decisionScore : undefined
-              }
-              onSelect={onSelect}
-            />
-          ))}
-        </>
+        <CandidateResults candidates={result.candidates} onSelect={onSelect} />
       ) : (
         <>
           <h1 className="whitespace-nowrap text-22 font-bold">

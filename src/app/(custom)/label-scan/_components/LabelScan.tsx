@@ -159,7 +159,9 @@ function LabelScanSession({
     <ScanOutcome
       key={analysis.analysisId}
       userId={userId}
-      initialTop={scan.phase.kind === 'saved' ? previous?.scrollTop : undefined}
+      initialPosition={
+        scan.phase.kind === 'saved' ? previous?.position : undefined
+      }
       restoring={restoring}
       checkingQuota={!scan.quota && !scan.isQuotaError}
       onRefresh={restoring && scan.saved.isError ? scan.saved.retry : undefined}

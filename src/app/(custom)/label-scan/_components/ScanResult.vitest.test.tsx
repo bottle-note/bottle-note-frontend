@@ -19,6 +19,62 @@ const props = {
 };
 
 describe('라벨 결과 화면', () => {
+  const showCandidates = (scores: (number | null)[]) => {
+    const candidates = scores.map((decisionScore, index) => ({
+      alcoholId: index + 1,
+      korName: `후보 ${index + 1}`,
+      engName: 'Glen',
+      age: null,
+      imageUrl: null,
+      decisionScore,
+    }));
+    const onSelect = vi.fn();
+    render(
+      <ScanResult
+        {...props}
+        onSelect={onSelect}
+        result={{ outcome: 'CANDIDATES', candidates }}
+      />,
+    );
+    return onSelect;
+  };
+
+  it('단독 1위만 크게 보여 주고 나머지 후보도 직접 선택할 수 있다', () => {
+    const onSelect = showCandidates([0.9, 0.06, 0.06, null]);
+    expect(
+      screen.getByRole('heading', { name: '가장 비슷한 위스키예요' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: '다른 후보' }),
+    ).toBeInTheDocument();
+    const rows = screen.getAllByRole('button', { name: /후보 [0-9]/ });
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toHaveTextContent('상세 보기');
+    expect(rows[1]).not.toHaveTextContent('상세 보기');
+    expect(screen.getAllByRole('meter')).toHaveLength(3);
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.click(rows[0]);
+    expect(onSelect).toHaveBeenLastCalledWith(1);
+    fireEvent.click(rows[2]);
+    expect(onSelect).toHaveBeenLastCalledWith(3);
+  });
+
+  it.each([
+    [0.47, 0.47, 0.01],
+    [0, 0, null],
+    [null, null, null],
+  ])(
+    '공동 1위이거나 점수가 없으면 어느 후보도 대표로 표시하지 않는다 (%s, %s, %s)',
+    (...scores) => {
+      showCandidates(scores);
+      expect(
+        screen.getByRole('heading', { name: '어떤 위스키인가요?' }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('상세 보기')).toBeNull();
+      expect(screen.queryByText('다른 후보')).toBeNull();
+    },
+  );
+
   it('서버 순서대로 표시하고 선택한 위스키 ID를 넘긴다', () => {
     const candidates = [31, 12].map((alcoholId) => ({
       alcoholId,

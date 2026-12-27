@@ -10,10 +10,15 @@ import {
 
 const key = ['vision', 'scan-return'] as const;
 
+export interface ScanPosition {
+  scrollTop: number;
+  candidate?: { alcoholId: number; visibleTop: number };
+}
+
 interface ScanReturn {
   userId: number;
   detailId: number | null;
-  scrollTop: number;
+  position: ScanPosition;
   remaining?: number;
   analysis: VisionAnalysis;
 }
