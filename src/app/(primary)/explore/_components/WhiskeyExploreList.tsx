@@ -26,6 +26,8 @@ interface WhiskeyExplorerListProps {
   onSearchActiveChange: (active: boolean) => void;
 }
 
+const PAGE_SIZE = 10;
+const GUEST_PAGE_SIZE = 15;
 const ESTIMATED_WHISKEY_ITEM_HEIGHT = 177;
 const WHISKEY_LIST_OVERSCAN = 5;
 
@@ -46,7 +48,10 @@ export const WhiskeyExplorerList = ({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const shouldFocusSearch = searchParams.get('focus') === 'search';
-  const { isLoggedIn, user, isGuest, pageSize } = useGuestPagedSession(10);
+  const { isLoggedIn, user, isGuest, pageSize } = useGuestPagedSession(
+    PAGE_SIZE,
+    GUEST_PAGE_SIZE,
+  );
   const { handleModalState, handleCloseModal, handleLoginState } =
     useModalStore();
   const { inputKeyword, debouncedKeyword, isTyping, setInputKeyword } =

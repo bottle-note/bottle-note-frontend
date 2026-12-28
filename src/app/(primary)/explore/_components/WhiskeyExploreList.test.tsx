@@ -255,6 +255,25 @@ describe('WhiskeyExplorerList realtime search', () => {
     });
   });
 
+  it('비로그인 사용자는 첫 페이지에 위스키를 최대 15개 요청한다', async () => {
+    mockUseAuth.mockReturnValue({ isLoggedIn: false, isLoading: false });
+    mockUsePaginatedQuery.mockReturnValue({ isLoading: true });
+
+    render(
+      <WhiskeyExplorerList
+        isSearchActive={false}
+        onSearchActiveChange={jest.fn()}
+      />,
+    );
+
+    const [config] = mockUsePaginatedQuery.mock.calls[0];
+    await config.queryFn({ pageParam: undefined });
+
+    expect(mockGetAlcohols).toHaveBeenCalledWith(
+      expect.objectContaining({ size: 15 }),
+    );
+  });
+
   it('증류소 목록은 결과의 증류소 이름으로 안내한다', () => {
     mockUsePaginatedQuery.mockReturnValue({
       data: [
