@@ -16,7 +16,7 @@ const ListItem = ({ data }: Props) => {
 
   return (
     <AlcoholDetailItem
-      variant="row"
+      variant="compact"
       alcohol={data}
       description={data.korCategory}
       action={

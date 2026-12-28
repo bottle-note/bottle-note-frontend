@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { PicksListItem } from './PicksListItem';
 import { RatingsListItem } from './RatingsListItem';
-import { ReviewListItem } from './ReviewListItem';
+import { ReviewList } from './ReviewList';
 
 jest.mock('@/components/feature/List/_components/ItemImage', () => ({
   __esModule: true,
@@ -75,35 +75,64 @@ describe('MyBottle list items', () => {
     expect(screen.getByRole('link')).toHaveTextContent(/3.0.*평균.*4.1/);
   });
 
-  it('사진, 리뷰 본문, 리뷰 태그와 수정일을 하나의 리뷰 상세 링크로 묶는다', () => {
-    render(
-      <ReviewListItem
-        data={{
-          baseMyBottleInfo,
-          reviewId: 1,
-          isMyReview: true,
-          reviewModifyAt: '2026-07-31',
-          reviewContent: '다크 모드에서도 읽을 수 있는 리뷰',
-          reviewTastingTags: ['피트', '레몬'],
-          isBestReview: true,
-        }}
-      />,
-    );
+  const review = {
+    baseMyBottleInfo: {
+      ...baseMyBottleInfo,
+      alcoholKorName: '아드벡 앤쏠로지 더 유니콘스 테일 14년',
+    },
+    reviewId: 1,
+    isMyReview: true,
+    reviewModifyAt: '2026-07-31T11:22:00',
+    reviewContent: '다크 모드에서도 읽을 수 있는 리뷰',
+    reviewTastingTags: ['피트', '레몬', '피트'],
+    isBestReview: true,
+  };
 
-    const review = screen.getByText('다크 모드에서도 읽을 수 있는 리뷰');
-
-    expect(review.closest('article')).toHaveClass(
-      'border-stroke-neutral-subtle',
-      'text-fg-neutral',
-    );
+  it('수정일과 베스트 배지, 리뷰, 태그를 사진과 별점 없이 리뷰 상세 링크로 묶는다', () => {
+    render(<ReviewList reviews={[review]} />);
     const link = screen.getByRole('link');
     expect(link).toHaveAttribute('href', '/review/1');
-    expect(link).toContainElement(review);
-    expect(link.querySelector('img')).toBeInTheDocument();
-    expect(link).toHaveTextContent(/베스트.*피트.*레몬.*2026.07.31/);
-    expect(screen.queryByText('HOT 5')).toBeNull();
-    expect(review).toHaveClass('line-clamp-2', 'text-fg-neutral');
-    expect(screen.getByText('2026.07.31')).toHaveClass('text-fg-neutral-muted');
+    expect(link.querySelector('img')).toBeNull();
+    expect(link.querySelector('time')).toHaveAttribute(
+      'datetime',
+      review.reviewModifyAt,
+    );
+    expect(link).toHaveTextContent(
+      /31일 금요일.*베스트.*14년.*싱글 몰트 · 피트 · 레몬$/,
+    );
+    expect(screen.getByText('14년')).toHaveClass('shrink-0');
+    expect(screen.getByText(review.reviewContent)).toHaveClass(
+      'line-clamp-2',
+      'text-15',
+    );
+    expect(screen.queryByText(/별점|HOT 5|TEST WHISKY/)).toBeNull();
+  });
+
+  it('추가 로딩 시 같은 달 제목은 한 번만 표시하고 날짜는 반복하며 연도를 구분한다', () => {
+    const { rerender } = render(<ReviewList reviews={[review]} />);
+    rerender(
+      <ReviewList
+        reviews={[
+          review,
+          {
+            ...review,
+            reviewId: 2,
+            isBestReview: false,
+            reviewTastingTags: [],
+          },
+          { ...review, reviewId: 3, reviewModifyAt: '2025-07-12' },
+        ]}
+      />,
+    );
+    const headings = screen.getAllByRole('heading', { level: 2 });
+    expect(headings).toHaveLength(2);
+    expect(headings[0]).toHaveTextContent(/7월.*2026/);
+    expect(headings[1]).toHaveTextContent(/7월.*2025/);
+    expect(screen.getAllByText('금요일')).toHaveLength(2);
+    expect(screen.getByText('싱글 몰트').closest('a')).toHaveAttribute(
+      'href',
+      '/review/2',
+    );
   });
 
   it('찜 항목의 통계와 관계 표시를 보조 텍스트 색상으로 표시한다', () => {
@@ -131,8 +160,6 @@ describe('MyBottle list items', () => {
     expect(screen.getByText('찜 8')).toHaveClass('text-fg-neutral-muted');
     expect(screen.queryByText('HOT 5')).toBeNull();
     expect(screen.queryByText(/평균|아직 평가 없음/)).toBeNull();
-    expect(screen.getByText('TEST WHISKY').parentElement).toHaveClass(
-      'line-clamp-2',
-    );
+    expect(screen.queryByText('TEST WHISKY')).toBeNull();
   });
 });

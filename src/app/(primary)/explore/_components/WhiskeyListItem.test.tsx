@@ -73,7 +73,7 @@ describe('WhiskeyListItem', () => {
     expect(screen.queryByText('2.5')).toBeNull();
   });
 
-  it('내 별점이 없으면 리뷰 평균으로 대체하지 않고, 평가가 없어도 태그는 유지한다', () => {
+  it('내 별점이 없으면 리뷰 평균으로 대체하지 않고 평가 없음 상태를 표시한다', () => {
     render(
       <WhiskeyListItem
         content={{
@@ -86,7 +86,6 @@ describe('WhiskeyListItem', () => {
     );
     expect(screen.queryByText(/내 별점/)).toBeNull();
     expect(screen.getByText('아직 평가 없음')).toBeInTheDocument();
-    expect(screen.getByText('피트')).toBeInTheDocument();
   });
 
   it('평가가 0건일 때만 평균을 숨기고 내 별점은 별도로 판단한다', () => {
@@ -101,34 +100,17 @@ describe('WhiskeyListItem', () => {
     expect(screen.queryByText(/내 별점/)).toBeNull();
   });
 
-  it('모든 고유 태그와 위스키 상세 이동 링크를 유지한다', () => {
-    const content = createContent('40', [
-      '바닐라',
-      '오크',
-      '바닐라',
-      '긴 여운',
-      '시트러스',
-      '캐러멜',
-    ]);
-
+  it('제품 태그를 생략하고 사진과 이름은 하나의 상세 링크로 묶는다', () => {
+    const content = createContent('40', ['바닐라', '오크']);
     render(<WhiskeyListItem content={content} />);
-
-    expect(screen.getAllByText('바닐라')).toHaveLength(1);
-    ['오크', '긴 여운', '시트러스', '캐러멜'].forEach((tag) => {
-      expect(screen.getByText(tag)).toBeInTheDocument();
-    });
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
-
-    const detailLinks = screen.getAllByRole('link');
-    expect(detailLinks).toHaveLength(1);
-    expect(detailLinks[0]).toContainElement(screen.getByText('바닐라'));
-    expect(detailLinks[0].querySelector('img')).toBeInTheDocument();
-    detailLinks.forEach((link) => {
-      expect(link).toHaveAttribute(
-        'href',
-        ROUTES.ALCOHOL.DETAIL(content.alcoholId),
-      );
-    });
+    expect(screen.queryByText('바닐라')).toBeNull();
+    const link = screen.getByRole('link');
+    expect(link).toContainElement(screen.getByText(content.korName));
+    expect(link.querySelector('img')).toBeInTheDocument();
+    expect(link).toHaveAttribute(
+      'href',
+      ROUTES.ALCOHOL.DETAIL(content.alcoholId),
+    );
   });
 
   it('동일한 기존 카드 데이터는 부모가 다시 렌더돼도 다시 렌더하지 않는다', () => {

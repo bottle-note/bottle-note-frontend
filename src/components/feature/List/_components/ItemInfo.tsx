@@ -7,7 +7,7 @@ interface Props {
   length?: number | null;
   clampEnglish?: boolean;
   korCategory?: string;
-  variant?: 'card' | 'row';
+  variant?: 'card' | 'row' | 'compact';
 }
 
 const ItemInfo = ({
@@ -34,15 +34,17 @@ const ItemInfo = ({
       >
         {korName}
       </h2>
-      <p
-        className={cn(
-          'text-13 text-fg-neutral-muted',
-          clampEnglish && 'line-clamp-2',
-        )}
-      >
-        <span>{engNameText}</span>
-        {korCategory && <span> · {korCategory}</span>}
-      </p>
+      {variant !== 'compact' && (
+        <p
+          className={cn(
+            'text-13 text-fg-neutral-muted',
+            clampEnglish && 'truncate',
+          )}
+        >
+          <span>{engNameText}</span>
+          {korCategory && <span> · {korCategory}</span>}
+        </p>
+      )}
     </div>
   );
 };

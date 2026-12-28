@@ -4,23 +4,16 @@ import type { BaseMyBottleInfo } from '@/types/MyBottle';
 
 interface Props {
   info: BaseMyBottleInfo;
-  path?: string;
   action?: ReactNode;
   children: ReactNode;
 }
 
-export default function MyBottleAlcoholItem({
-  info,
-  path,
-  action,
-  children,
-}: Props) {
+export default function MyBottleAlcoholItem({ info, action, children }: Props) {
   return (
     <AlcoholDetailItem
-      variant="row"
+      variant="compact"
       alcohol={{
         alcoholId: info.alcoholId,
-        path,
         imageUrl: info.imageUrl,
         korName: info.alcoholKorName,
         engName: info.alcoholEngName,

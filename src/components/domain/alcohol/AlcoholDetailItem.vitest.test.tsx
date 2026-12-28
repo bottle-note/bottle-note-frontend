@@ -36,6 +36,19 @@ describe('주류 상세 카드와 목록', () => {
     },
   );
 
+  it('간결한 목록은 한글명과 제품 정보를 남기고 영문명을 생략한다', () => {
+    render(
+      <AlcoholDetailItem
+        alcohol={alcohol}
+        variant="compact"
+        description="싱글 몰트"
+      />,
+    );
+    const link = screen.getByRole('link', { name: '글렌 싱글 몰트' });
+    expect(link).toHaveAttribute('href', '/alcohols/31');
+    expect(screen.queryByText('GLEN')).toBeNull();
+  });
+
   it('추가 정보가 없어도 이름과 상세 주소를 제공한다', () => {
     render(<AlcoholDetailItem alcohol={alcohol} variant="row" />);
     const link = screen.getByRole('link', { name: '글렌 GLEN' });

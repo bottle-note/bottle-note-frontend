@@ -18,7 +18,7 @@ export const RatingsListItem = ({ data, isMyPage }: Props) => {
 
   return (
     <MyBottleAlcoholItem info={baseMyBottleInfo}>
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-4 max-[359px]:gap-x-4">
         {myRatingPoint > 0 && (
           <div className="flex items-center gap-4 text-13 text-fg-neutral-muted">
             {isMyPage && <span>내 별점</span>}

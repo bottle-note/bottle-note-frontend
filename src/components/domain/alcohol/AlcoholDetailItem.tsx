@@ -16,7 +16,7 @@ interface Props {
     imageUrl: string | null;
     path?: string;
   };
-  variant: 'card' | 'row';
+  variant: 'card' | 'row' | 'compact';
   description?: ReactNode;
   alignGridTitles?: boolean;
   highlight?: string | null;
@@ -48,6 +48,7 @@ export default function AlcoholDetailItem({
 }: Props) {
   const { alcoholId, korName, engName, imageUrl, path } = alcohol;
   const card = variant === 'card';
+  const compact = variant === 'compact';
   const link = (
     <AlcoholDetailLink
       alcoholId={alcoholId}
@@ -59,6 +60,7 @@ export default function AlcoholDetailItem({
         'min-w-0',
         action ? 'flex-1' : 'w-full shrink-0',
         card ? 'rounded-xl' : footer ? 'py-12' : 'py-8',
+        compact && 'py-10',
         alignGridTitles && 'sm:self-stretch',
       )}
     >
@@ -71,8 +73,11 @@ export default function AlcoholDetailItem({
           className={cn(
             'overflow-hidden',
             card ? 'h-132 w-132 rounded-xl p-0' : 'rounded-lg',
+            compact && 'h-72 w-64 p-0 max-[359px]:w-48',
           )}
-          sizes={card ? '132px' : '73px'}
+          sizes={
+            card ? '132px' : compact ? '(max-width: 359px) 48px, 64px' : '73px'
+          }
         />
         {imageBadge && (
           <div className="absolute left-0 top-0">{imageBadge}</div>
@@ -81,6 +86,7 @@ export default function AlcoholDetailItem({
       <div
         className={cn(
           'min-w-0 flex-1 space-y-8 break-keep text-fg-neutral [overflow-wrap:anywhere]',
+          compact && 'space-y-5',
           alignGridTitles && 'sm:self-start',
         )}
       >
@@ -98,7 +104,14 @@ export default function AlcoholDetailItem({
           variant={variant}
         />
         {description && (
-          <p className="text-13 text-fg-neutral-muted">{description}</p>
+          <p
+            className={cn(
+              'text-13 text-fg-neutral-muted',
+              compact && 'truncate leading-[18px]',
+            )}
+          >
+            {description}
+          </p>
         )}
         {children}
         {!card && highlight && (

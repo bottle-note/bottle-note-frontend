@@ -70,6 +70,7 @@ export const semanticColors = {
     disabled: semanticColor('fg-disabled'),
     brand: {
       DEFAULT: semanticColor('fg-brand'),
+      strong: semanticColor('fg-brand-strong'),
       primary: semanticColor('fg-brand-primary'),
       contrast: semanticColor('fg-brand-contrast'),
     },
@@ -97,6 +98,7 @@ export const semanticColors = {
       primary: {
         solid: semanticColor('bg-brand-primary-solid'),
       },
+      subtle: semanticColor('bg-brand-subtle'),
       weak: semanticColor('bg-brand-weak'),
       strong: semanticColor('bg-brand-strong'),
     },

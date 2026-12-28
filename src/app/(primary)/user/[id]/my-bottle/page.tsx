@@ -24,7 +24,7 @@ import {
   ReviewMyBottleListResponse,
 } from '@/api/my-bottle/types';
 import { RatingsListItem } from './_components/RatingsListItem';
-import { ReviewListItem } from './_components/ReviewListItem';
+import { ReviewList } from './_components/ReviewList';
 import { PicksListItem } from './_components/PicksListItem';
 
 interface InitialState {
@@ -209,54 +209,40 @@ export default function MyBottle({
             <List.Section>
               {alcoholList && (
                 <>
-                  {[...alcoholList.map((list) => list.data.myBottleList)]
-                    .flat()
-                    .map((item) => {
-                      if (currentTab.id === 'ratings') {
-                        return (
-                          <RatingsListItem
-                            data={
-                              item as RatingMyBottleListResponse['myBottleList'][number]
-                            }
-                            isMyPage={alcoholList[0].data.isMyPage}
-                            key={item.baseMyBottleInfo.alcoholId}
-                          />
-                        );
-                      }
-
-                      if (currentTab.id === 'reviews') {
-                        return (
-                          <ReviewListItem
-                            data={
-                              item as ReviewMyBottleListResponse['myBottleList'][number]
-                            }
-                            key={
-                              (
-                                item as ReviewMyBottleListResponse['myBottleList'][number]
-                              ).reviewId
-                            }
-                          />
-                        );
-                      }
-
-                      if (currentTab.id === 'picks') {
-                        return (
-                          <PicksListItem
-                            data={
-                              item as PickMyBottleListResponse['myBottleList'][number]
-                            }
-                            isMyPage={isMyPage}
-                            key={
-                              (
-                                item as PickMyBottleListResponse['myBottleList'][number]
-                              ).baseMyBottleInfo.alcoholId
-                            }
-                          />
-                        );
-                      }
-
-                      return <></>;
-                    })}
+                  {currentTab.id === 'reviews' ? (
+                    <ReviewList
+                      reviews={alcoholList.flatMap(
+                        ({ data }) =>
+                          (data as ReviewMyBottleListResponse).myBottleList,
+                      )}
+                    />
+                  ) : currentTab.id === 'ratings' ? (
+                    alcoholList
+                      .flatMap(
+                        ({ data }) =>
+                          (data as RatingMyBottleListResponse).myBottleList,
+                      )
+                      .map((item) => (
+                        <RatingsListItem
+                          key={item.baseMyBottleInfo.alcoholId}
+                          data={item}
+                          isMyPage={alcoholList[0].data.isMyPage}
+                        />
+                      ))
+                  ) : (
+                    alcoholList
+                      .flatMap(
+                        ({ data }) =>
+                          (data as PickMyBottleListResponse).myBottleList,
+                      )
+                      .map((item) => (
+                        <PicksListItem
+                          key={item.baseMyBottleInfo.alcoholId}
+                          data={item}
+                          isMyPage={isMyPage}
+                        />
+                      ))
+                  )}
                   {hasNextPage && <div ref={targetRef} className="h-4" />}
                 </>
               )}
