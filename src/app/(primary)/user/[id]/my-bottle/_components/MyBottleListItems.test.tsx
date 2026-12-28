@@ -110,6 +110,13 @@ describe('MyBottle list items', () => {
     expect(screen.queryByText(/별점|HOT 5|TEST WHISKY/)).toBeNull();
   });
 
+  it('월 제목을 화면 상단에 고정하지 않는다', () => {
+    render(<ReviewList reviews={[review]} />);
+    const month = screen.getByRole('heading', { level: 2 });
+    expect(month).not.toHaveClass('sticky');
+    expect(month).not.toHaveClass('fixed');
+  });
+
   it('추가 로딩 시 같은 달 제목은 한 번만 표시하고 날짜는 반복하며 연도를 구분한다', () => {
     const { rerender } = render(<ReviewList reviews={[review]} />);
     rerender(
