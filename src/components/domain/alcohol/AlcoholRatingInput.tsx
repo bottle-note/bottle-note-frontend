@@ -8,15 +8,14 @@ interface AlcoholRatingInputProps {
   value: number;
   onChange: (rating: number) => void;
   onCommit?: (rating: number) => void;
+  variant?: 'detail' | 'list';
+  label?: string;
   tone?: 'rating' | 'brand';
 }
 
 const MIN_RATING = 0;
 const MAX_RATING = 5;
 const RATING_STEP = 0.5;
-const STAR_SIZE = 42;
-const STAR_CELL_WIDTH = 52;
-const STAR_CELL_HEIGHT = 54;
 
 const clampRating = (rating: number) =>
   Math.max(
@@ -32,6 +31,8 @@ export default function AlcoholRatingInput({
   onChange,
   onCommit,
   tone = 'rating',
+  variant = 'detail',
+  label = '내 별점',
 }: AlcoholRatingInputProps) {
   const [previewRate, setPreviewRate] = useState<number | null>(null);
   const [isInteracting, setIsInteracting] = useState(false);
@@ -39,10 +40,14 @@ export default function AlcoholRatingInput({
   const lastHapticRateRef = useRef<number | null>(null);
   const keyboardRateRef = useRef<number | null>(null);
 
+  const compact = variant === 'list';
+  const starSize = compact ? 26 : 42;
   const displayedRate = previewRate ?? value;
 
   const updatePreview = (nextRate: number) => {
-    const rating = clampRating(nextRate);
+    const rating = clampRating(
+      compact ? Math.max(RATING_STEP, nextRate) : nextRate,
+    );
     setPreviewRate(rating);
 
     if (lastHapticRateRef.current !== rating) {
@@ -62,6 +67,11 @@ export default function AlcoholRatingInput({
       Math.min(1, (event.clientX - rect.left) / rect.width),
     );
 
+    // 목록은 별 하나의 왼쪽 절반에서 반 점, 오른쪽 절반에서 한 점을 선택한다.
+    if (compact) {
+      const halfSteps = Math.floor((progress * MAX_RATING) / RATING_STEP);
+      return Math.min(MAX_RATING, (halfSteps + 1) * RATING_STEP);
+    }
     return clampRating(MIN_RATING + progress * (MAX_RATING - MIN_RATING));
   };
 
@@ -155,13 +165,9 @@ export default function AlcoholRatingInput({
 
   return (
     <div
-      className="relative"
-      style={{
-        width: `${STAR_CELL_WIDTH * 5}px`,
-        height: `${STAR_CELL_HEIGHT}px`,
-      }}
+      className={`relative rounded focus-within:outline focus-within:outline-2 focus-within:outline-stroke-focus-ring ${compact ? '-ml-8 h-44 w-full max-w-220' : 'h-54 w-260'}`}
     >
-      <div className="pointer-events-none flex">
+      <div className="pointer-events-none flex h-full">
         {Array.from({ length: 5 }, (_, index) => {
           const fillRatio = getFillRatio(displayedRate, index);
           const isActive =
@@ -170,24 +176,19 @@ export default function AlcoholRatingInput({
           return (
             <div
               key={index}
-              className={`flex items-center justify-center transition-transform duration-100 ease-out ${
+              className={`flex flex-1 items-center justify-center transition-transform duration-100 ease-out ${
                 isActive ? 'scale-[1.14]' : ''
               }`}
-              style={{
-                width: `${STAR_CELL_WIDTH}px`,
-                height: `${STAR_CELL_HEIGHT}px`,
-              }}
             >
               <div
-                className={`relative ${
+                className={`relative ${compact ? 'size-26' : 'size-42'} ${
                   tone === 'brand' ? 'text-fg-brand' : 'text-fg-rating'
                 }`}
-                style={{ width: `${STAR_SIZE}px`, height: `${STAR_SIZE}px` }}
               >
                 <SemanticIcon
                   src="/icon/star-outlined-subcoral.svg"
-                  width={STAR_SIZE}
-                  height={STAR_SIZE}
+                  width={starSize}
+                  height={starSize}
                   className="absolute inset-0"
                 />
                 <span
@@ -196,8 +197,8 @@ export default function AlcoholRatingInput({
                 >
                   <SemanticIcon
                     src="/icon/star-filled-subcoral.svg"
-                    width={STAR_SIZE}
-                    height={STAR_SIZE}
+                    width={starSize}
+                    height={starSize}
                   />
                 </span>
               </div>
@@ -206,7 +207,7 @@ export default function AlcoholRatingInput({
         })}
       </div>
       <input
-        aria-label="내 별점"
+        aria-label={label}
         aria-valuetext={
           displayedRate > 0 ? `${displayedRate.toFixed(1)}점` : '평가 없음'
         }

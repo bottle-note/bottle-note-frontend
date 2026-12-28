@@ -1,13 +1,7 @@
-import Link from 'next/link';
-import ItemImage from '@/components/feature/List/_components/ItemImage';
-import ItemInfo from '@/components/feature/List/_components/ItemInfo';
-import { addNewLine } from '@/utils/addNewLine';
 import { RatingMyBottleListResponse } from '@/types/MyBottle';
-import Label from '@/components/ui/Display/Label';
 import Star from '@/components/ui/Display/Star';
-import { ItemStats } from '@/components/feature/List/_components/ItemStats';
-import { ROUTES } from '@/constants/routes';
-import { LABEL_NAMES } from '@/constants/common';
+import AlcoholRatingSummary from '@/components/domain/alcohol/AlcoholRatingSummary';
+import MyBottleAlcoholItem from './MyBottleAlcoholItem';
 
 interface Props {
   data: RatingMyBottleListResponse['myBottleList'][number];
@@ -16,61 +10,31 @@ interface Props {
 
 export const RatingsListItem = ({ data, isMyPage }: Props) => {
   const {
-    baseMyBottleInfo: {
-      alcoholId,
-      imageUrl,
-      alcoholKorName,
-      alcoholEngName,
-      korCategoryName,
-      isHot,
-    },
+    baseMyBottleInfo,
     myRatingPoint,
     averageRatingCount,
     averageRatingPoint,
   } = data;
 
   return (
-    <section className="flex items-center border-b border-stroke-neutral-subtle py-8 text-fg-neutral">
-      {/* image */}
-      <Link href={ROUTES.ALCOHOL.DETAIL(alcoholId)} className="mr-12 shrink-0">
-        <ItemImage src={imageUrl} alt="image" />
-      </Link>
-
-      {/* info */}
-      <Link
-        href={ROUTES.ALCOHOL.DETAIL(alcoholId)}
-        className="flex flex-col items-start justify-center space-y-6"
-      >
-        {isHot && (
-          <Label
-            name={LABEL_NAMES.HOT_5}
-            styleClass="mb-4 rounded border-stroke-brand-solid bg-bg-brand-solid px-8 py-[1.6px] text-[8px] text-fg-brand-contrast"
-          />
+    <MyBottleAlcoholItem info={baseMyBottleInfo}>
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-4 max-[359px]:gap-x-4">
+        {myRatingPoint > 0 && (
+          <div className="flex items-center gap-4 text-13 text-fg-neutral-muted">
+            {isMyPage && <span>내 별점</span>}
+            <Star
+              rating={myRatingPoint}
+              size={14}
+              textStyle="text-13 font-bold text-fg-brand"
+            />
+          </div>
         )}
-        <ItemInfo
-          korName={addNewLine(alcoholKorName)}
-          engName={alcoholEngName}
-          korCategory={korCategoryName}
-        />
-
-        <ItemStats
-          iconSrc="/icon/star-filled-black.svg"
-          pointContent={averageRatingPoint.toFixed(1)}
-          countContent={averageRatingCount.toString()}
-        />
-      </Link>
-
-      {/* my rating point */}
-      <div className="ml-auto pr-4 flex flex-col items-end">
-        {isMyPage && (
-          <p className="text-10 font-bold text-fg-neutral-muted">내 별점</p>
-        )}
-        <Star
-          rating={myRatingPoint}
-          size={20}
-          textStyle="text-16 text-fg-brand-primary font-black"
+        <AlcoholRatingSummary
+          rating={averageRatingPoint}
+          count={averageRatingCount}
+          secondary={myRatingPoint > 0}
         />
       </div>
-    </section>
+    </MyBottleAlcoholItem>
   );
 };

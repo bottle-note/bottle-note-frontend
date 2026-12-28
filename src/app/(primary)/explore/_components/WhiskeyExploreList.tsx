@@ -239,11 +239,7 @@ export const WhiskeyExplorerList = ({
                     aria-posinset={virtualItem.index + 1}
                     aria-setsize={alcoholCount}
                     data-index={virtualItem.index}
-                    className={`absolute left-0 top-0 w-full ${
-                      virtualItem.index === 0
-                        ? ''
-                        : 'border-t border-stroke-neutral-subtle'
-                    }`}
+                    className="absolute left-0 top-0 w-full"
                     style={{
                       transform: `translateY(${virtualItem.start - listOffset}px)`,
                     }}

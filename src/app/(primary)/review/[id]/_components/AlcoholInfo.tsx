@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useEffect, useState, memo } from 'react';
-import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import AlcoholDetailLink from '@/components/domain/alcohol/AlcoholDetailLink';
 import AlcoholPickButton from '@/components/domain/alcohol/AlcoholPickButton';
 import Label from '@/components/ui/Display/Label';
 import AlcoholImage from '@/components/domain/alcohol/AlcoholImage';
@@ -48,23 +48,25 @@ function AlcoholInfo({ data, handleLogin, isPersonalizedReady = true }: Props) {
             enableModal
           />
         )}
-        <article className="w-2/3 pt-5 pb-[9.15px] text-white space-y-8 overflow-x-hidden">
+        <article className="min-w-0 flex-1 pt-5 pb-[9.15px] text-white space-y-8 overflow-x-hidden">
           <div className="space-y-6">
             <Label
               name={data.korCategory}
               styleClass="border-white px-8 py-[2.4px] rounded-md text-10"
             />
-            <Link
-              href={ROUTES.ALCOHOL.DETAIL(data.alcoholId)}
-              className="block space-y-6"
+            <AlcoholDetailLink
+              alcoholId={data.alcoholId}
+              className="text-fg-brand-contrast active:bg-bg-brand-solid-pressed focus-visible:-outline-offset-2 focus-visible:outline-stroke-brand-contrast"
             >
-              <h1 className="text-15 font-semibold whitespace-normal break-words">
-                {data?.korName}
-              </h1>
-              <p className="text-12 whitespace-normal break-words font-normal">
-                {data?.engName?.toUpperCase()}
-              </p>
-            </Link>
+              <div className="min-w-0 flex-1 space-y-6">
+                <h1 className="text-15 font-semibold whitespace-normal break-words">
+                  {data?.korName}
+                </h1>
+                <p className="text-12 whitespace-normal break-words font-normal">
+                  {data?.engName?.toUpperCase()}
+                </p>
+              </div>
+            </AlcoholDetailLink>
           </div>
           <div className="space-y-10 mt-10">
             <div className="border-[0.5px] border-white" />

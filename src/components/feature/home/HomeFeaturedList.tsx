@@ -46,7 +46,7 @@ function HomeFeaturedList({ type = 'week' }: Props) {
   if (isLoading) {
     return (
       <div className="px-20" aria-busy="true">
-        <SkeletonBase count={5} height={88} />
+        <SkeletonBase count={5} height={105} />
       </div>
     );
   }

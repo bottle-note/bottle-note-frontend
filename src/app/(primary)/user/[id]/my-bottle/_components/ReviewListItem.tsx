@@ -1,100 +1,69 @@
-import Image from 'next/image';
 import Link from 'next/link';
-import { format } from 'date-fns';
-import Label from '@/components/ui/Display/Label';
-import ItemImage from '@/components/feature/List/_components/ItemImage';
-import ItemInfo from '@/components/feature/List/_components/ItemInfo';
-import { ReviewMyBottleListResponse } from '@/types/MyBottle';
-import { addNewLine } from '@/utils/addNewLine';
-import { truncStr } from '@/utils/truncStr';
+import { format, parseISO } from 'date-fns';
+import { ko } from 'date-fns/locale/ko';
+import AlcoholTastingTags from '@/components/domain/alcohol/AlcoholTastingTags';
 import { ROUTES } from '@/constants/routes';
-import { LABEL_NAMES } from '@/constants/common';
-import SemanticIcon from '@/components/ui/Display/SemanticIcon';
-import Ellipsis from 'public/icon/ellipsis-vertical-subcoral.svg';
+import type { ReviewMyBottleItem } from '@/api/my-bottle/types';
 
-interface Props {
-  data: ReviewMyBottleListResponse['myBottleList'][number];
+function ReviewTitle({ name }: { name: string }) {
+  const age = name.match(/ \d+년$/)?.[0];
+  return (
+    <h3 className="flex text-15 font-bold leading-[22px]">
+      <span className="truncate">
+        {age ? name.slice(0, -age.length) : name}
+      </span>
+      {age && <span className="shrink-0 whitespace-pre">{age}</span>}
+    </h3>
+  );
 }
 
-export const ReviewListItem = ({ data }: Props) => {
+export function ReviewListItem({ data }: { data: ReviewMyBottleItem }) {
   const {
-    baseMyBottleInfo: {
-      imageUrl,
-      alcoholKorName,
-      alcoholEngName,
-      korCategoryName,
-      isHot,
-    },
+    baseMyBottleInfo,
     reviewId,
     reviewModifyAt,
     reviewContent,
     reviewTastingTags,
     isBestReview,
   } = data;
+  const date = parseISO(reviewModifyAt);
 
   return (
-    <section className="flex items-center border-b border-stroke-neutral-subtle py-16 text-fg-neutral">
-      {/* image */}
-      <Link href={ROUTES.REVIEW.DETAIL(reviewId)} className="mr-12 shrink-0">
-        <ItemImage src={imageUrl} alt="image" />
-      </Link>
-
-      {/* info */}
+    <article className="border-b border-stroke-neutral-subtle text-fg-neutral last:border-0">
       <Link
         href={ROUTES.REVIEW.DETAIL(reviewId)}
-        className="flex flex-col items-start justify-center space-y-6"
+        prefetch={false}
+        className="-mx-20 grid grid-cols-[46px_minmax(0,1fr)] gap-12 px-20 py-14 active:bg-bg-layer-default-pressed focus-visible:outline focus-visible:outline-2 focus-visible:outline-stroke-focus-ring"
       >
-        {/* labels */}
-        {isHot && (
-          <Label
-            name={LABEL_NAMES.HOT_5}
-            styleClass="mb-4 rounded border-stroke-brand-solid bg-bg-brand-solid px-8 py-[1.6px] text-[8px] text-fg-brand-contrast"
-          />
-        )}
-        {isBestReview && (
-          <Label
-            name={LABEL_NAMES.BEST}
-            icon={
-              <SemanticIcon
-                src="/icon/thumbup-filled-white.svg"
-                width={10}
-                height={10}
-              />
-            }
-            styleClass="rounded border-stroke-brand-primary-solid bg-bg-brand-primary-solid px-8 py-[1.6px] text-10 text-fg-brand-contrast"
-          />
-        )}
-        <ItemInfo
-          korName={addNewLine(alcoholKorName)}
-          engName={alcoholEngName}
-          korCategory={korCategoryName}
-        />
-
-        {/* review content */}
-        <p className="text-12 font-bold text-fg-neutral-muted">
-          [{truncStr(reviewContent, 25)}]
-        </p>
-
-        {/* flavor tags */}
-        {!!reviewTastingTags.length && (
-          <div className="flex items-center space-x-6">
-            {reviewTastingTags.slice(0, 4).map((tag) => (
-              <Label
-                key={tag}
-                name={tag}
-                styleClass="label-default text-10 px-8"
-              />
-            ))}
-            {reviewTastingTags.length > 4 && (
-              <Image src={Ellipsis} alt="태그 더보기" />
-            )}
-          </div>
-        )}
-
-        <p className="text-10 text-fg-neutral-muted">
-          {format(new Date(reviewModifyAt), 'yyyy.MM.dd')}
-        </p>
+        <div className="flex flex-col items-start">
+          <time dateTime={reviewModifyAt} className="flex flex-col">
+            <span className="sr-only">
+              수정일 {format(date, 'yyyy년 M월 ')}
+            </span>
+            <span className="text-24 font-bold tabular-nums leading-[26px]">
+              {format(date, 'dd')}
+              <span className="sr-only">일 </span>
+            </span>
+            <span className="text-13 leading-[18px] text-fg-neutral-muted">
+              {format(date, 'EEEE', { locale: ko })}
+            </span>
+          </time>
+          {isBestReview && (
+            <span className="mt-6 whitespace-nowrap rounded bg-bg-brand-subtle px-6 text-11 font-bold leading-[18px] text-fg-brand-strong">
+              베스트
+            </span>
+          )}
+        </div>
+        <div>
+          <ReviewTitle name={baseMyBottleInfo.alcoholKorName} />
+          {reviewContent && (
+            <p className="mt-2 line-clamp-2 break-keep text-15 leading-[22px] text-fg-neutral [overflow-wrap:anywhere]">
+              {reviewContent}
+            </p>
+          )}
+          <AlcoholTastingTags tags={reviewTastingTags} />
+        </div>
       </Link>
-    </section>
+    </article>
   );
-};
+}

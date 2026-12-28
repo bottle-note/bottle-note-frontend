@@ -1,11 +1,13 @@
+import { cn } from '@/lib/utils';
 import { truncStr } from '@/utils/truncStr';
 
 interface Props {
   korName: string;
   engName: string;
   length?: number | null;
+  clampEnglish?: boolean;
   korCategory?: string;
-  variant?: 'card' | 'row';
+  variant?: 'card' | 'row' | 'compact';
 }
 
 const ItemInfo = ({
@@ -13,6 +15,7 @@ const ItemInfo = ({
   engName,
   korCategory,
   length,
+  clampEnglish = false,
   variant = 'row',
 }: Props) => {
   const engNameText =
@@ -21,7 +24,7 @@ const ItemInfo = ({
       : truncStr(engName.toUpperCase(), length ?? 13);
 
   return (
-    <article className="flex flex-col space-y-4">
+    <div className="flex flex-col space-y-4">
       <h2
         className={
           variant === 'card'
@@ -31,11 +34,18 @@ const ItemInfo = ({
       >
         {korName}
       </h2>
-      <p className="text-13 text-fg-neutral-muted">
-        <span>{engNameText}</span>
-        {korCategory && <span> · {korCategory}</span>}
-      </p>
-    </article>
+      {variant !== 'compact' && (
+        <p
+          className={cn(
+            'text-13 text-fg-neutral-muted',
+            clampEnglish && 'truncate',
+          )}
+        >
+          <span>{engNameText}</span>
+          {korCategory && <span> · {korCategory}</span>}
+        </p>
+      )}
+    </div>
   );
 };
 

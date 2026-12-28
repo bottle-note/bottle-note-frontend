@@ -1,6 +1,6 @@
 export type MyBottleTabType = 'ratings' | 'reviews' | 'picks';
 
-interface BaseMyBottleInfo {
+export interface BaseMyBottleInfo {
   alcoholId: number;
   alcoholKorName: string;
   alcoholEngName: string;

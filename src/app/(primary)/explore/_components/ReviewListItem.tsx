@@ -2,6 +2,7 @@ import { memo, useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Ellipsis, ThumbsUp, UserRound } from 'lucide-react';
+import AlcoholDetailLink from '@/components/domain/alcohol/AlcoholDetailLink';
 import { ROUTES } from '@/constants/routes';
 import { LABEL_NAMES } from '@/constants/common';
 import { ExploreReview } from '@/api/explore/types';
@@ -51,7 +52,7 @@ const ReviewListItem = ({ content, priority = false, onLikeChange }: Props) => {
     <>
       <article className="flex w-full flex-col pt-30 text-fg-neutral">
         {/* 유저 정보 */}
-        <div className="flex flex-col gap-9 mb-20">
+        <div className="mb-5 flex flex-col">
           <div className="flex w-full min-w-0 items-center justify-between gap-8">
             <div className="min-w-0 flex-1 overflow-hidden">
               <UserInfoDisplay
@@ -100,12 +101,15 @@ const ReviewListItem = ({ content, priority = false, onLikeChange }: Props) => {
             </div>
           </div>
           <div className="flex w-full min-w-0 items-center justify-between gap-12">
-            <Link
-              href={ROUTES.ALCOHOL.DETAIL(content.alcoholId)}
-              className="min-w-0 flex-1"
+            <AlcoholDetailLink
+              alcoholId={content.alcoholId}
+              variant="inline"
+              className="flex min-h-44 min-w-0 items-center"
             >
-              <p className="truncate text-13 text-fg-neutral">{`${content.alcoholName}  >`}</p>
-            </Link>
+              <p className="min-w-0 truncate text-13 text-fg-neutral">
+                {content.alcoholName}
+              </p>
+            </AlcoholDetailLink>
 
             {locationName && (
               <div className="flex max-w-[45%] flex-shrink-0 items-center gap-2">
