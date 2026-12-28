@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { ko } from 'date-fns/locale/ko';
+import AlcoholTastingTags from '@/components/domain/alcohol/AlcoholTastingTags';
 import { ROUTES } from '@/constants/routes';
 import type { ReviewMyBottleItem } from '@/api/my-bottle/types';
 
@@ -26,11 +27,6 @@ export function ReviewListItem({ data }: { data: ReviewMyBottleItem }) {
     isBestReview,
   } = data;
   const date = parseISO(reviewModifyAt);
-  const details = [
-    ...new Set(
-      [baseMyBottleInfo.korCategoryName, ...reviewTastingTags].filter(Boolean),
-    ),
-  ];
 
   return (
     <article className="border-b border-stroke-neutral-subtle text-fg-neutral last:border-0">
@@ -61,15 +57,11 @@ export function ReviewListItem({ data }: { data: ReviewMyBottleItem }) {
         <div>
           <ReviewTitle name={baseMyBottleInfo.alcoholKorName} />
           {reviewContent && (
-            <p className="mb-4 mt-2 line-clamp-2 break-keep text-15 leading-[22px] text-fg-neutral [overflow-wrap:anywhere]">
+            <p className="mt-2 line-clamp-2 break-keep text-15 leading-[22px] text-fg-neutral [overflow-wrap:anywhere]">
               {reviewContent}
             </p>
           )}
-          {details.length > 0 && (
-            <p className="truncate text-13 leading-[18px] text-fg-neutral-muted">
-              {details.join(' · ')}
-            </p>
-          )}
+          <AlcoholTastingTags tags={reviewTastingTags} />
         </div>
       </Link>
     </article>

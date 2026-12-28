@@ -97,9 +97,11 @@ describe('MyBottle list items', () => {
       'datetime',
       review.reviewModifyAt,
     );
-    expect(link).toHaveTextContent(
-      /31일 금요일.*베스트.*14년.*싱글 몰트 · 피트 · 레몬$/,
-    );
+    expect(link).toHaveTextContent(/31일 금요일.*베스트.*14년/);
+    expect(link).not.toHaveTextContent('싱글 몰트');
+    expect(screen.getByText('피트')).toHaveClass('label-default');
+    expect(screen.getByText('레몬')).toHaveClass('label-default');
+    expect(link.querySelector('button')).toBeNull();
     expect(screen.getByText('14년')).toHaveClass('shrink-0');
     expect(screen.getByText(review.reviewContent)).toHaveClass(
       'line-clamp-2',
@@ -129,10 +131,10 @@ describe('MyBottle list items', () => {
     expect(headings[0]).toHaveTextContent(/7월.*2026/);
     expect(headings[1]).toHaveTextContent(/7월.*2025/);
     expect(screen.getAllByText('금요일')).toHaveLength(2);
-    expect(screen.getByText('싱글 몰트').closest('a')).toHaveAttribute(
-      'href',
-      '/review/2',
-    );
+    const second = screen.getAllByRole('link')[1];
+    expect(second).toHaveAttribute('href', '/review/2');
+    expect(second.querySelector('.label-default')).toBeNull();
+    expect(second).not.toHaveTextContent('싱글 몰트');
   });
 
   it('찜 항목의 통계와 관계 표시를 보조 텍스트 색상으로 표시한다', () => {

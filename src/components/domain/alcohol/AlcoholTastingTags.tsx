@@ -15,7 +15,7 @@ export default function AlcoholTastingTags({
       className={
         wrap
           ? 'mt-8 flex flex-wrap gap-6'
-          : 'flex min-w-0 gap-4 overflow-x-auto scrollbar-hide'
+          : 'mt-6 flex min-w-0 gap-4 overflow-x-auto scrollbar-hide'
       }
     >
       {uniqueTags.map((tag) => (
