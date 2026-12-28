@@ -18,7 +18,7 @@ export function ReviewList({ reviews }: { reviews: ReviewMyBottleItem[] }) {
     <>
       {Array.from(groupByMonth(reviews), ([month, items]) => (
         <section key={month}>
-          <h2 className="sticky top-[var(--safe-area-top)] z-10 flex items-baseline gap-6 border-b border-stroke-neutral-contrast bg-bg-layer-default pb-6 pt-18 text-17 font-bold text-fg-neutral">
+          <h2 className="flex items-baseline gap-6 border-b border-stroke-neutral-contrast bg-bg-layer-default pb-6 pt-18 text-17 font-bold text-fg-neutral">
             {Number(month.slice(5))}월
             <span className="text-13 font-medium text-fg-neutral-muted">
               {month.slice(0, 4)}
