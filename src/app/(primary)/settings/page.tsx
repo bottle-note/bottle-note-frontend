@@ -1,8 +1,8 @@
 'use client';
 
 import { useMemo, useEffect, useState } from 'react';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { TitleHeader } from '@/components/ui/Navigation/PageHeader';
 import { backOrHome } from '@/utils/headerBack';
 import { useAuthSession } from '@/hooks/auth/useAuthSession';
 import useModalStore from '@/store/modalStore';
@@ -10,7 +10,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { UserApi } from '@/api/user/user.api';
 import { AdminApi } from '@/api/admin/admin.api';
 import { handleWebViewMessage } from '@/utils/flutterUtil';
-import { SubHeader } from '@/components/ui/Navigation/SubHeader';
+
 import { ScreenType, ScreenConfig, MenuCategory } from '@/types/Settings';
 import { ROUTES } from '@/constants/routes';
 import { SettingsMainScreen } from './_components/SettingsMainScreen';
@@ -195,17 +195,7 @@ export default function Settings() {
 
   return (
     <main className="flex-1 flex flex-col bg-bg-layer-default text-fg-neutral">
-      <SubHeader>
-        <SubHeader.Left onClick={getHeaderLeftOnClick()}>
-          <Image
-            src="/icon/arrow-left-subcoral.svg"
-            alt="arrowIcon"
-            width={23}
-            height={23}
-          />
-        </SubHeader.Left>
-        <SubHeader.Center>{getHeaderTitle()}</SubHeader.Center>
-      </SubHeader>
+      <TitleHeader title={getHeaderTitle()} onBack={getHeaderLeftOnClick()} />
 
       {currentScreen === 'main' ? (
         <SettingsMainScreen

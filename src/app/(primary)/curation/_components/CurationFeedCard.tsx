@@ -1,8 +1,8 @@
-import Link from 'next/link';
 import type { CurationV2FeedItem } from '@/api/curation-v2/types';
 import BaseImage from '@/components/ui/Display/BaseImage';
 import { ROUTES } from '@/constants/routes';
 import { CONTENT_INSET_IMAGE_SIZES } from '@/constants/imageSizes';
+import CurationDetailLink from './CurationDetailLink';
 
 interface CurationFeedCardProps {
   curation: CurationV2FeedItem;
@@ -16,7 +16,7 @@ export function CurationFeedCard({
   priority = false,
 }: CurationFeedCardProps) {
   return (
-    <Link href={ROUTES.CURATION.DETAIL(curation.id)} className="block">
+    <CurationDetailLink href={ROUTES.CURATION.DETAIL(curation.id)}>
       <article className="relative isolate h-157 w-full overflow-hidden rounded-lg bg-bg-neutral-weak">
         <div aria-hidden className="pointer-events-none absolute inset-0 z-0">
           <BaseImage
@@ -44,6 +44,6 @@ export function CurationFeedCard({
           </p>
         </div>
       </article>
-    </Link>
+    </CurationDetailLink>
   );
 }
