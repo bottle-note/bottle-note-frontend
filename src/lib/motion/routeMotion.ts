@@ -2,6 +2,7 @@ type Entry = 'push' | 'tab-left' | 'tab-right' | 'review-enter';
 type Motion = Entry | 'pop' | 'review-exit';
 
 interface Transition {
+  ready?: Promise<void>;
   finished: Promise<void>;
   skipTransition(): void;
 }
@@ -104,6 +105,8 @@ function changeRoute(
   doc.documentElement.dataset.routeMotion = motion;
   try {
     const transition = doc.startViewTransition!(start);
+    // skipTransition은 ready를 거부하지만 라우팅 자체는 계속된다.
+    transition.ready?.catch(() => undefined);
     running = transition;
     const cleanUp = () => {
       if (running === transition) {
