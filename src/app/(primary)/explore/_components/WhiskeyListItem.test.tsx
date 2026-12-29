@@ -4,6 +4,10 @@ import { ROUTES } from '@/constants/routes';
 import ItemInfo from '@/components/feature/List/_components/ItemInfo';
 import WhiskeyListItem from './WhiskeyListItem';
 
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn() }),
+}));
+
 jest.mock('@/components/feature/List/_components/ItemImage', () => ({
   __esModule: true,
   default: ({ alt }: { alt: string }) => <img alt={alt} />,
