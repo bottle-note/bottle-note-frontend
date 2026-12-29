@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useAuthSession } from '@/hooks/auth/useAuthSession';
 import useModalStore from '@/store/modalStore';
-import { ROUTES } from '@/constants/routes';
+import { enterReview } from '@/lib/motion/reviewEntry';
 
 export const useNavigateReviewWrite = () => {
   const router = useRouter();
@@ -15,7 +15,7 @@ export const useNavigateReviewWrite = () => {
       handleLoginModal();
       return;
     }
-    router.push(ROUTES.REVIEW.REGISTER(String(alcoholId)));
+    enterReview((href) => router.push(href), alcoholId);
   };
 
   return {

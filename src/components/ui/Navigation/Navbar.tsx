@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
+import { enterReview } from '@/lib/motion/reviewEntry';
 import { useAuthSession } from '@/hooks/auth/useAuthSession';
 import useModalStore from '@/store/modalStore';
 import { ROUTES } from '@/constants/routes';
@@ -75,6 +76,11 @@ function Navbar({
     const currentTime = Date.now();
     const lastTap = lastTapTime[menu.link] || 0;
     const timeDiff = currentTime - lastTap;
+
+    if (menu.link === ROUTES.REVIEW.REGISTER_BASE && isLoggedIn) {
+      enterReview((href) => router.push(href));
+      return;
+    }
 
     if (isActive(menu.link) && timeDiff < 1000) {
       scrollToTop();

@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   BookOpen,
   ChevronRight,
@@ -9,6 +10,7 @@ import {
   Search,
   type LucideIcon,
 } from 'lucide-react';
+import { enterReview } from '@/lib/motion/reviewEntry';
 import { ROUTES } from '@/constants/routes';
 import { useAuthSession } from '@/hooks/auth/useAuthSession';
 import useModalStore from '@/store/modalStore';
@@ -51,6 +53,7 @@ const trackQuickLink = (link: HomeQuickLink) =>
   trackGA4Event('home_quick_link_click', { link });
 
 export default function HomeQuickLinks() {
+  const router = useRouter();
   const { isLoggedIn } = useAuthSession();
   const { handleLoginModal } = useModalStore();
 
@@ -99,6 +102,19 @@ export default function HomeQuickLinks() {
                 if (requiresAuth && !isLoggedIn) {
                   event.preventDefault();
                   handleLoginModal();
+                  return;
+                }
+                if (
+                  id === 'review_write' &&
+                  !event.defaultPrevented &&
+                  event.button === 0 &&
+                  !event.metaKey &&
+                  !event.ctrlKey &&
+                  !event.altKey &&
+                  !event.shiftKey
+                ) {
+                  event.preventDefault();
+                  enterReview((target) => router.push(target));
                 }
               }}
               className="group flex flex-col items-center gap-8 text-fg-neutral"
