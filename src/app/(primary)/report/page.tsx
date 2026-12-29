@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import * as yup from 'yup';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
+import { backOrHome } from '@/utils/headerBack';
 import { ReportApi } from '@/api/report/report.api';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
 import Button from '@/components/ui/Button/Button';
@@ -150,10 +151,10 @@ function ReportContent() {
                   handleConfirm: () => {
                     handleCloseModal();
                     reset();
-                    router.back();
+                    backOrHome(router);
                   },
                 });
-              } else router.back();
+              } else backOrHome(router);
             }}
           >
             <Image

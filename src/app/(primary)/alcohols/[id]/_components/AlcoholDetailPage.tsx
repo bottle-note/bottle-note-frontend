@@ -12,6 +12,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
+import { backOrHome } from '@/utils/headerBack';
 
 import { useScanDetailEntry } from '@/components/domain/label-scan/scanNavigation';
 import Star from '@/components/ui/Display/Star';
@@ -477,11 +478,7 @@ export default function AlcoholDetailPage({
               {/* 콘텐츠 레이어 */}
               <div className="relative z-10">
                 <SubHeader bgColor="bg-bg-transparent">
-                  <SubHeader.Left
-                    onClick={() => {
-                      router.back();
-                    }}
-                  >
+                  <SubHeader.Left onClick={() => backOrHome(router)}>
                     <SemanticIcon
                       src="/icon/arrow-left-white.svg"
                       width={23}

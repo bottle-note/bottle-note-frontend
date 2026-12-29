@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
+import { backOrHome } from '@/utils/headerBack';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
 import BaseImage from '@/components/ui/Display/BaseImage';
 import { InquireApi } from '@/api/inquire/inquire.api';
@@ -88,11 +89,7 @@ export default function Inquire() {
     <>
       <section className="min-h-safe-screen bg-bg-layer-default pb-32 relative text-fg-neutral">
         <SubHeader>
-          <SubHeader.Left
-            onClick={() => {
-              router.back();
-            }}
-          >
+          <SubHeader.Left onClick={() => backOrHome(router)}>
             <Image
               src="/icon/arrow-left-subcoral.svg"
               alt="arrowIcon"

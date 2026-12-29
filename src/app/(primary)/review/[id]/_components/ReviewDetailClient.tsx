@@ -11,6 +11,7 @@ import {
   SubmitHandler,
 } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
+import { backOrHome } from '@/utils/headerBack';
 import { FormValues } from '@/types/Reply';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
 import { ReplyApi } from '@/api/reply/reply.api';
@@ -173,7 +174,7 @@ export default function ReviewDetailClient({
       {errorInfo ? (
         <NavLayout>
           <SubHeader>
-            <SubHeader.Left onClick={() => router.back()}>
+            <SubHeader.Left onClick={() => backOrHome(router)}>
               <Image
                 src="/icon/arrow-left-subcoral.svg"
                 alt="arrowIcon"
@@ -185,7 +186,7 @@ export default function ReviewDetailClient({
           </SubHeader>
           <ErrorFallback
             message={errorMessage}
-            onBack={() => router.back()}
+            onBack={() => backOrHome(router)}
             onRetry={errorInfo.status !== 404 ? () => refetch() : undefined}
           />
         </NavLayout>
@@ -198,7 +199,7 @@ export default function ReviewDetailClient({
               />
               <div className="relative z-10">
                 <SubHeader bgColor="bg-none">
-                  <SubHeader.Left onClick={() => router.back()}>
+                  <SubHeader.Left onClick={() => backOrHome(router)}>
                     <Image
                       src="/icon/arrow-left-white.svg"
                       alt="arrowIcon"

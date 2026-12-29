@@ -580,7 +580,18 @@ describe('Auth business flows', () => {
 
     describe('로그인 화면 상단 뒤로가기', () => {
       const routerBack = jest.fn();
-      const renderLogin = (query: string, hasPreviousPage: boolean) => {
+      afterEach(() => {
+        Reflect.deleteProperty(window, 'navigation');
+      });
+      const renderLogin = (
+        query: string,
+        hasPreviousPage: boolean,
+        canGoBack = hasPreviousPage,
+      ) => {
+        Object.defineProperty(window, 'navigation', {
+          configurable: true,
+          value: { canGoBack },
+        });
         clearAuthSession();
         routerBack.mockReset();
         (useRouter as jest.Mock).mockReturnValue({
@@ -608,6 +619,13 @@ describe('Auth business flows', () => {
 
       it('로그인이 필요한 페이지로 바로 들어왔다가 취소하면 홈으로 간다', () => {
         renderLogin('returnTo=%2Fhistory&required=1', false);
+
+        expect(routerReplace).toHaveBeenCalledWith('/');
+        expect(routerBack).not.toHaveBeenCalled();
+      });
+
+      it('외부 방문 기록만 있으면 로그인 취소 시 홈으로 간다', () => {
+        renderLogin('returnTo=%2Fhistory&required=1', true, false);
 
         expect(routerReplace).toHaveBeenCalledWith('/');
         expect(routerBack).not.toHaveBeenCalled();

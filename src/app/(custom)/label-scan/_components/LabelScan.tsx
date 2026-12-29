@@ -2,6 +2,7 @@
 
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { backOrHome } from '@/utils/headerBack';
 import type { VisionAnalysis } from '@/api/vision/types';
 import { useScanReturn } from '@/components/domain/label-scan/scanNavigation';
 import Loading from '@/components/ui/Loading/Loading';
@@ -27,10 +28,7 @@ interface SessionProps {
 export default function LabelScan() {
   useRequireLogin();
   const router = useRouter();
-  const close = () => {
-    if (window.history.length > 1) router.back();
-    else router.replace(ROUTES.HOME);
-  };
+  const close = () => backOrHome(router);
 
   const { user, isLoggedIn } = useAuthSession();
   const urlAnalysisId = useSearchParams().get(ANALYSIS_ID_PARAM);

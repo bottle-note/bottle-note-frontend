@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { backOrHome } from '@/utils/headerBack';
 
 interface IntroScreenProps {
   onStart: () => void;
@@ -28,7 +29,7 @@ export default function IntroScreen({ onStart }: IntroScreenProps) {
     <div className="relative flex flex-col items-center justify-center min-h-screen px-24 overflow-hidden">
       {/* 닫기 버튼 */}
       <button
-        onClick={() => router.back()}
+        onClick={() => backOrHome(router)}
         className="absolute top-16 left-16 z-20 p-8 text-white/40 hover:text-white/60 transition-colors"
         aria-label="닫기"
       >

@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm, FormProvider } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
+import { backOrHome } from '@/utils/headerBack';
 import { FormValues, ReviewTempData } from '@/types/Review';
 import { reviewSchema } from '@/app/(primary)/review/_schemas/reviewFormSchema';
 import Button from '@/components/ui/Button/Button';
@@ -199,7 +200,7 @@ function ReviewRegister() {
 
   const handleBack = () => {
     if (!selectedAlcoholId) {
-      router.back();
+      backOrHome(router);
       return;
     }
 
@@ -210,12 +211,12 @@ function ReviewRegister() {
         type: 'CONFIRM',
         handleConfirm: () => {
           handleModalState({ isShowModal: false });
-          router.back();
+          backOrHome(router);
         },
         handleCancel: () => handleModalState({ isShowModal: false }),
       });
     } else {
-      router.back();
+      backOrHome(router);
     }
   };
 

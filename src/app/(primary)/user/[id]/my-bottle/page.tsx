@@ -4,6 +4,7 @@ import React, { Suspense, useEffect } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
+import { backOrHome } from '@/utils/headerBack';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
 import { UserApi } from '@/api/user/user.api';
 import { MyBottleApi } from '@/api/my-bottle/my-bottle.api';
@@ -148,11 +149,7 @@ export default function MyBottle({
     <Suspense>
       <main>
         <SubHeader>
-          <SubHeader.Left
-            onClick={() => {
-              router.back();
-            }}
-          >
+          <SubHeader.Left onClick={() => backOrHome(router)}>
             <Image
               src="/icon/arrow-left-subcoral.svg"
               alt="arrowIcon"

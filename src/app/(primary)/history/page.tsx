@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
+import { backOrHome } from '@/utils/headerBack';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
 import NavLayout from '@/components/ui/Layout/NavLayout';
 import SearchBarLink from '@/components/feature/Search/SearchBarLink';
@@ -156,11 +157,7 @@ function HistoryContent() {
   return (
     <NavLayout>
       <SubHeader>
-        <SubHeader.Left
-          onClick={() => {
-            router.back();
-          }}
-        >
+        <SubHeader.Left onClick={() => backOrHome(router)}>
           <Image
             src="/icon/arrow-left-subcoral.svg"
             alt="arrowIcon"

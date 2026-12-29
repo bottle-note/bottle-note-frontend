@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronRight, ExternalLink } from 'lucide-react';
+import { backOrHome } from '@/utils/headerBack';
 import type { ProgramDetailItem } from '@/api/curation-v2/types';
 import BaseImage from '@/components/ui/Display/BaseImage';
 import { CONTENT_FULL_IMAGE_SIZES } from '@/constants/imageSizes';
@@ -63,7 +64,7 @@ export function ProgramDetail({ program }: ProgramDetailProps) {
     >
       <CurationDetailHeader
         title={program.name}
-        onBack={() => router.back()}
+        onBack={() => backOrHome(router)}
         shareItem={program}
       />
 

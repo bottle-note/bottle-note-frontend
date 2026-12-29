@@ -3,6 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { backOrHome } from '@/utils/headerBack';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
 import NavLayout from '@/components/ui/Layout/NavLayout';
 
@@ -11,11 +12,7 @@ export default function NotFound() {
   return (
     <NavLayout>
       <SubHeader>
-        <SubHeader.Left
-          onClick={() => {
-            router.back();
-          }}
-        >
+        <SubHeader.Left onClick={() => backOrHome(router)}>
           <Image
             src="/icon/arrow-left-subcoral.svg"
             alt="arrowIcon"

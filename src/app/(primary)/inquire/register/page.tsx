@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import * as yup from 'yup';
 import { useForm, FormProvider } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
+import { hasInternalPreviousPage } from '@/utils/headerBack';
+import { ROUTES } from '@/constants/routes';
 import { InquireApi } from '@/api/inquire/inquire.api';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
 import Button from '@/components/ui/Button/Button';
@@ -105,6 +107,11 @@ function InquireRegisterContent() {
     router.back();
   };
 
+  const handleBack = () => {
+    if (hasInternalPreviousPage()) handleExit();
+    else router.replace(ROUTES.HOME);
+  };
+
   const onSave = async (data: FormValues) => {
     const processSubmission = async () => {
       let uploadedImageUrls = null;
@@ -181,10 +188,10 @@ function InquireRegisterContent() {
                     handleConfirm: () => {
                       handleCloseModal();
                       reset();
-                      handleExit();
+                      handleBack();
                     },
                   });
-                } else handleExit();
+                } else handleBack();
               }}
             >
               <Image

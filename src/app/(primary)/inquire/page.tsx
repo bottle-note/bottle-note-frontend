@@ -3,6 +3,7 @@
 import { Suspense } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { backOrHome } from '@/utils/headerBack';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
 import Button from '@/components/ui/Button/Button';
 import { useAuthSession } from '@/hooks/auth/useAuthSession';
@@ -62,11 +63,7 @@ function InquireContent() {
   return (
     <div className="min-h-safe-screen bg-bg-layer-default text-fg-neutral">
       <SubHeader>
-        <SubHeader.Left
-          onClick={() => {
-            router.back();
-          }}
-        >
+        <SubHeader.Left onClick={() => backOrHome(router)}>
           <Image
             src="/icon/arrow-left-subcoral.svg"
             alt="arrowIcon"

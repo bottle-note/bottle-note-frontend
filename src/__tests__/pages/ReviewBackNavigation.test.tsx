@@ -111,6 +111,17 @@ jest.mock(
     },
 );
 
+beforeEach(() => {
+  Object.defineProperty(window, 'navigation', {
+    configurable: true,
+    value: { canGoBack: true },
+  });
+});
+
+afterEach(() => {
+  Reflect.deleteProperty(window, 'navigation');
+});
+
 describe('ReviewModify 뒤로가기 확인 모달', () => {
   const routerBack = jest.fn();
 
@@ -154,14 +165,16 @@ describe('ReviewModify 뒤로가기 확인 모달', () => {
 
 describe('ReviewRegister 뒤로가기 확인 모달', () => {
   const routerBack = jest.fn();
+  const replace = jest.fn();
 
   beforeEach(() => {
+    replace.mockReset();
     routerBack.mockReset();
     showErrorModal.mockReset();
     useModalStore.getState().handleCloseModal();
     (useRouter as jest.Mock).mockReturnValue({
       back: routerBack,
-      replace: jest.fn(),
+      replace,
     });
     (useSearchParams as jest.Mock).mockReturnValue(
       new URLSearchParams('alcoholId=1'),
@@ -184,6 +197,17 @@ describe('ReviewRegister 뒤로가기 확인 모달', () => {
 
     expect(routerBack).toHaveBeenCalledTimes(1);
     expect(useModalStore.getState().state.isShowModal).toBe(false);
+  });
+
+  it('직접 들어온 경우에도 작성 취소를 확인한 뒤에만 홈으로 이동한다', () => {
+    Reflect.deleteProperty(window, 'navigation');
+    const modalState = openBackConfirmation();
+
+    expect(replace).not.toHaveBeenCalled();
+    act(() => modalState.handleConfirm?.());
+
+    expect(routerBack).not.toHaveBeenCalled();
+    expect(replace).toHaveBeenCalledWith('/');
   });
 
   it('아니요를 선택하면 모달만 닫고 작성 화면에 머문다', () => {
