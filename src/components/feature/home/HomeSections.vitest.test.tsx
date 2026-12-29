@@ -22,12 +22,13 @@ import type { CurationV2Payload } from '@/api/curation-v2/types';
 import { ExploreApi } from '@/api/explore/explore.api';
 import type { ExploreReview } from '@/api/explore/types';
 
-const { authState } = vi.hoisted(() => ({
+const { authState, push } = vi.hoisted(() => ({
+  push: vi.fn(),
   authState: { isLoggedIn: false },
 }));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
   usePathname: () => '/',
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -196,9 +197,10 @@ describe('홈 바로가기', () => {
     render(<HomeQuickLinks />);
     const nav = screen.getByRole('navigation', { name: '바로 가기' });
 
-    expect(
-      fireEvent.click(within(nav).getByRole('link', { name: /리뷰 쓰기/ })),
-    ).toBe(true);
+    push.mockClear();
+    fireEvent.click(within(nav).getByRole('link', { name: /리뷰 쓰기/ }));
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith(ROUTES.REVIEW.REGISTER_BASE);
     expect(useModalStore.getState().loginState.isShowLoginModal).toBe(false);
   });
 });
