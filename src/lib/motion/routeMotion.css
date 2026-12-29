@@ -1,0 +1,96 @@
+/* 같은 위치를 유지하는 바는 화면 스냅숏과 분리한다. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-route-motion] {
+    --motion-standard: cubic-bezier(0.22, 0.68, 0.35, 1);
+    --motion-time: 240ms;
+    --motion-old: translateX(-10px) scale(0.986);
+    --motion-new: translateX(24px);
+  }
+
+  html[data-route-motion='pop'] {
+    --motion-old: translateX(24px);
+    --motion-new: translateX(-10px) scale(0.986);
+  }
+
+  html[data-route-motion^='tab-'] {
+    --motion-time: 160ms;
+    --motion-old: translateX(-10px);
+    --motion-new: translateX(12px);
+  }
+
+  html[data-route-motion='tab-left'] {
+    --motion-old: translateX(10px);
+    --motion-new: translateX(-12px);
+  }
+
+  html[data-route-motion='review-enter'] {
+    --motion-old: translateY(-8px) scale(0.985);
+    --motion-new: translateY(32px);
+    --motion-old-opacity: 1;
+  }
+
+  html[data-route-motion='review-exit'] {
+    --motion-time: 207ms;
+    --motion-old: translateY(32px);
+    --motion-new: translateY(-8px) scale(0.985);
+    --motion-new-opacity: 1;
+  }
+
+  html[data-route-motion]::view-transition-group(*) {
+    animation-duration: var(--motion-time);
+    animation-timing-function: var(--motion-standard);
+  }
+
+  html[data-route-motion]::view-transition-old(root) {
+    animation: route-out var(--motion-time) var(--motion-standard) both;
+  }
+
+  html[data-route-motion]::view-transition-new(root) {
+    animation: route-in var(--motion-time) var(--motion-standard) both;
+  }
+
+  html[data-route-motion^='review-']::view-transition-old(root),
+  html[data-route-motion^='review-']::view-transition-new(root) {
+    mix-blend-mode: normal;
+  }
+
+  html[data-route-motion='review-exit']::view-transition-old(root) {
+    z-index: 1;
+  }
+
+  @keyframes route-out {
+    to {
+      transform: var(--motion-old);
+      opacity: var(--motion-old-opacity, 0);
+    }
+  }
+  @keyframes route-in {
+    from {
+      transform: var(--motion-new);
+      opacity: var(--motion-new-opacity, 0);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-route-motion]:not([data-route-motion^='review-'])
+    nav.scroll-navigation-motion {
+    view-transition-name: bottom-navigation;
+  }
+  html[data-route-motion^='tab-'] header.scroll-navigation-motion {
+    view-transition-name: tab-logo;
+  }
+
+  html[data-route-motion]::view-transition-group(bottom-navigation),
+  html[data-route-motion]::view-transition-group(tab-logo) {
+    animation-duration: 0s;
+  }
+  html[data-route-motion]::view-transition-old(bottom-navigation),
+  html[data-route-motion]::view-transition-old(tab-logo) {
+    display: none;
+  }
+  html[data-route-motion]::view-transition-new(bottom-navigation),
+  html[data-route-motion]::view-transition-new(tab-logo) {
+    animation-duration: 0s;
+  }
+}

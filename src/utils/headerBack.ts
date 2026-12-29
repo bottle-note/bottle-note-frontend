@@ -1,4 +1,5 @@
 import type { useRouter } from 'next/navigation';
+import { returnWithMotion } from '@/lib/motion/routeMotion';
 import { ROUTES } from '@/constants/routes';
 
 const INTERNAL_BACK = '__bottleNoteInternalBack';
@@ -18,7 +19,7 @@ export function hasInternalPreviousPage(): boolean {
 export function backOrHome(
   router: Pick<ReturnType<typeof useRouter>, 'back' | 'replace'>,
 ) {
-  if (hasInternalPreviousPage()) router.back();
+  if (hasInternalPreviousPage()) returnWithMotion(() => router.back());
   else router.replace(ROUTES.HOME);
 }
 
