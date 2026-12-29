@@ -122,6 +122,18 @@ function Navbar({
       return;
     }
 
+    if (from === to) {
+      // 첫 이동이 끝나기 전에 원래 탭을 다시 선택하면 검색 조건도 유지한다.
+      const current =
+        window.location.pathname +
+        window.location.search +
+        window.location.hash;
+      setPendingTab(undefined);
+      navigateWithMotion('tab-left', current, () =>
+        router.replace(current, { scroll: false }),
+      );
+      return;
+    }
     setPendingTab(menu.link);
     navigateWithMotion(to > from ? 'tab-right' : 'tab-left', menu.link, () =>
       router.push(menu.link),

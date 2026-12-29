@@ -3,9 +3,10 @@ import { observeHistory } from '@/lib/motion/routeMotion';
 import Navbar from './Navbar';
 
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
 jest.mock('next/navigation', () => ({
   usePathname: () => '/explore',
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace }),
 }));
 jest.mock('@/hooks/auth/useAuthSession', () => ({
   useAuthSession: () => ({ isLoggedIn: true }),
@@ -33,6 +34,22 @@ describe('하단 탭 이동', () => {
     );
     expect(mockPush).toHaveBeenCalledTimes(2);
     expect(mockPush).toHaveBeenLastCalledWith('/import-clearance');
+  });
+  it('대기 중 원래 탭을 선택하면 검색 조건을 보존하고 재선택이 가능하다', () => {
+    const scroll = jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    window.history.replaceState(null, '', '/explore?keyword=oak');
+    render(<Navbar />);
+    fireEvent.click(screen.getByText('홈'));
+    fireEvent.click(screen.getByText('둘러보기'));
+    expect(mockReplace).toHaveBeenCalledWith('/explore?keyword=oak', {
+      scroll: false,
+    });
+    expect(screen.getByRole('button', { current: 'page' })).toHaveTextContent(
+      '둘러보기',
+    );
+    fireEvent.click(screen.getByText('둘러보기'));
+    expect(scroll).toHaveBeenCalled();
+    scroll.mockRestore();
   });
   it('이미 선택한 탭을 다시 두 번 누르면 화면을 바꾸지 않고 맨 위로 이동한다', () => {
     const scroll = jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
