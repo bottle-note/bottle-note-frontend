@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { backOrHome } from '@/utils/headerBack';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
 
 interface LegalPageHeaderProps {
@@ -20,7 +21,7 @@ export function LegalPageHeader({
       className={`sticky top-0 z-10 bg-bg-layer-default ${showDivider ? 'border-b border-stroke-neutral-subtle' : ''}`}
     >
       <SubHeader>
-        <SubHeader.Left onClick={() => router.back()}>
+        <SubHeader.Left onClick={() => backOrHome(router)}>
           <Image
             src="/icon/arrow-left-subcoral.svg"
             alt="뒤로 가기"

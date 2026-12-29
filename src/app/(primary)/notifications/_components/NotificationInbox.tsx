@@ -10,6 +10,7 @@ import {
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query';
+import { backOrHome } from '@/utils/headerBack';
 import type { ApiResponse } from '@/api/_shared/types';
 import { NotificationInboxApi } from '@/api/notification/notification.api';
 import type {
@@ -252,7 +253,7 @@ export function NotificationInbox() {
     <div className="content-container min-h-safe-screen bg-bg-layer-default text-fg-neutral">
       <header className="sticky top-0 z-10 bg-bg-layer-default">
         <SubHeader>
-          <SubHeader.Left onClick={() => router.back()}>
+          <SubHeader.Left onClick={() => backOrHome(router)}>
             <Image
               src="/icon/arrow-left-subcoral.svg"
               alt="뒤로 가기"

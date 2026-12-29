@@ -14,6 +14,7 @@ import {
   Hash,
   type LucideIcon,
 } from 'lucide-react';
+import { backOrHome } from '@/utils/headerBack';
 import { useAuthSession } from '@/hooks/auth/useAuthSession';
 import { useLoginBridge } from '@/hooks/useLoginBridge';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
@@ -88,7 +89,7 @@ export default function ImporterDetail() {
     return (
       <>
         <SubHeader>
-          <SubHeader.Left onClick={() => router.back()}>
+          <SubHeader.Left onClick={() => backOrHome(router)}>
             <Image
               src="/icon/arrow-left-subcoral.svg"
               alt="뒤로가기"
@@ -104,7 +105,7 @@ export default function ImporterDetail() {
               ? '존재하지 않는 수입사예요.'
               : '수입사 정보를 불러오는데 실패했어요.'
           }
-          onBack={() => router.back()}
+          onBack={() => backOrHome(router)}
           onRetry={errorInfo.status !== 404 ? () => refetch() : undefined}
         />
       </>
@@ -118,7 +119,7 @@ export default function ImporterDetail() {
           <div className="absolute inset-0 bg-bg-brand-primary-solid dark:bg-palette-oak-950" />
           <div className="relative z-10">
             <SubHeader bgColor="bg-none">
-              <SubHeader.Left onClick={() => router.back()}>
+              <SubHeader.Left onClick={() => backOrHome(router)}>
                 <Image
                   src="/icon/arrow-left-white.svg"
                   alt="뒤로가기"
@@ -201,7 +202,7 @@ export default function ImporterDetail() {
       <div className="absolute inset-0 bg-bg-brand-primary-solid dark:bg-palette-oak-950" />
       <div className="relative z-10">
         <SubHeader bgColor="bg-none">
-          <SubHeader.Left onClick={() => router.back()}>
+          <SubHeader.Left onClick={() => backOrHome(router)}>
             <Image
               src="/icon/arrow-left-white.svg"
               alt="뒤로가기"

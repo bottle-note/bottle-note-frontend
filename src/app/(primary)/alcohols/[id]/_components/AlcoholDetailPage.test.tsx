@@ -14,9 +14,11 @@ import { useAuthSession } from '@/hooks/auth/useAuthSession';
 import AlcoholDetailPage from './AlcoholDetailPage';
 
 const bridgeToLogin = jest.fn();
+const mockBack = jest.fn();
+const mockReplace = jest.fn();
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ back: jest.fn(), push: jest.fn(), replace: jest.fn() }),
+  useRouter: () => ({ back: mockBack, push: jest.fn(), replace: mockReplace }),
   useParams: () => ({ id: '482' }),
   usePathname: () => '/alcohols/482',
   useSearchParams: () => new URLSearchParams(),
@@ -116,6 +118,8 @@ const renderPage = ({
 
 beforeEach(() => {
   bridgeToLogin.mockClear();
+  mockBack.mockClear();
+  mockReplace.mockClear();
   jest
     .spyOn(AlcoholsApi, 'getAlcoholDetails')
     .mockResolvedValue({ data: detail } as Awaited<
@@ -177,6 +181,39 @@ const sameDistillery = [
 
 afterEach(() => {
   jest.restoreAllMocks();
+});
+
+describe('위스키 상세 상단 뒤로가기', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(window, 'navigation');
+  });
+
+  it('외부에서 들어오면 브라우저 기록이 있어도 홈으로 이동한다', async () => {
+    Object.defineProperty(window, 'navigation', {
+      configurable: true,
+      value: { canGoBack: false },
+    });
+    jest.spyOn(window.history, 'length', 'get').mockReturnValue(5);
+    renderPage({ isLoggedIn: false });
+
+    fireEvent.click(await screen.findByLabelText('뒤로가기'));
+
+    expect(mockBack).not.toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledWith('/');
+  });
+
+  it('내부에서 들어오면 이전 화면으로 돌아간다', async () => {
+    Object.defineProperty(window, 'navigation', {
+      configurable: true,
+      value: { canGoBack: true },
+    });
+    renderPage({ isLoggedIn: false });
+
+    fireEvent.click(await screen.findByLabelText('뒤로가기'));
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
 });
 
 it('비회원도 설명과 태그를 읽고, 리뷰 2개를 본 뒤 로그인해서 전체 리뷰로 이어간다', async () => {

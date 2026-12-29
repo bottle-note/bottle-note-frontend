@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { hasInternalPreviousPage } from '@/utils/headerBack';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
 import Loading from '@/components/ui/Loading/Loading';
 import { handleWebViewMessage } from '@/utils/flutterUtil';
@@ -52,22 +53,18 @@ function LoginContent() {
   const handleBack = () => {
     const entry = window.history.state?.[LOGIN_HISTORY_STATE_KEY];
     const returnTo = entry?.returnTo ?? getPendingReturnToUrl();
-    if (cancelMbtiLogin(returnTo)) return;
+    const canGoBack = hasInternalPreviousPage();
+    if (canGoBack && cancelMbtiLogin(returnTo)) return;
 
     clearReturnToUrl();
     consumeLoginContext();
-    // 로그인이 필요한 페이지에서 넘어왔다면 그 페이지는 다시 로그인으로 보낸다. 들어오기 전 화면으로 간다.
-    if (requiredParam !== null) {
-      if (entry?.hasPreviousPage) router.back();
-      else router.replace(ROUTES.HOME);
+    if (!canGoBack) {
+      router.replace(ROUTES.HOME);
       return;
     }
-    // 쿼리 진입은 replace, 저장소를 사용하는 모달 진입은 push 방식이다.
-    if (returnToParam === null && entry?.hasPreviousPage) {
-      router.back();
-    } else {
-      router.replace(returnTo || ROUTES.HOME);
-    }
+    // 로그인 필수 화면으로 돌아가면 다시 로그인으로 넘어간다.
+    if (requiredParam !== null || returnToParam === null) router.back();
+    else router.replace(returnTo || ROUTES.HOME);
   };
 
   useEffect(() => {

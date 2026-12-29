@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm, FormProvider } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
+import { backOrHome } from '@/utils/headerBack';
 import { FormValues } from '@/types/Review';
 import { useSingleApiCall } from '@/hooks/useSingleApiCall';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
@@ -117,12 +118,12 @@ function ReviewModify() {
         type: 'CONFIRM',
         handleConfirm: () => {
           handleModalState({ isShowModal: false });
-          router.back();
+          backOrHome(router);
         },
         handleCancel: () => handleModalState({ isShowModal: false }),
       });
     } else {
-      router.back();
+      backOrHome(router);
     }
   };
 
@@ -134,7 +135,7 @@ function ReviewModify() {
     return (
       <ErrorFallback
         message="리뷰를 불러오는데 실패했습니다."
-        onBack={() => router.back()}
+        onBack={() => backOrHome(router)}
         onRetry={errorInfo.status !== 404 ? () => refetch() : undefined}
       />
     );

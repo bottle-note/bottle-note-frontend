@@ -21,6 +21,7 @@ import {
   User,
   type LucideIcon,
 } from 'lucide-react';
+import { backOrHome } from '@/utils/headerBack';
 import { useAuthSession } from '@/hooks/auth/useAuthSession';
 import { useLoginBridge } from '@/hooks/useLoginBridge';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
@@ -143,7 +144,7 @@ export default function ImportClearanceDetailClient({
     return (
       <>
         <SubHeader>
-          <SubHeader.Left onClick={() => router.back()}>
+          <SubHeader.Left onClick={() => backOrHome(router)}>
             <Image
               src="/icon/arrow-left-subcoral.svg"
               alt="뒤로가기"
@@ -159,7 +160,7 @@ export default function ImportClearanceDetailClient({
               ? '존재하지 않는 수입 정보예요.'
               : '수입 정보를 불러오는데 실패했어요.'
           }
-          onBack={() => router.back()}
+          onBack={() => backOrHome(router)}
           onRetry={errorInfo.status !== 404 ? () => refetch() : undefined}
         />
       </>
@@ -172,7 +173,7 @@ export default function ImportClearanceDetailClient({
         <div className="relative border-b border-stroke-neutral-subtle bg-bg-neutral-weak">
           <div className="relative z-10">
             <SubHeader bgColor="bg-bg-transparent">
-              <SubHeader.Left onClick={() => router.back()}>
+              <SubHeader.Left onClick={() => backOrHome(router)}>
                 <SemanticIcon
                   src="/icon/arrow-left-white.svg"
                   width={23}
@@ -275,7 +276,7 @@ export default function ImportClearanceDetailClient({
     <div className="relative border-b border-stroke-neutral-subtle bg-bg-neutral-weak">
       <div className="relative z-10">
         <SubHeader bgColor="bg-bg-transparent">
-          <SubHeader.Left onClick={() => router.back()}>
+          <SubHeader.Left onClick={() => backOrHome(router)}>
             <SemanticIcon
               src="/icon/arrow-left-white.svg"
               width={23}

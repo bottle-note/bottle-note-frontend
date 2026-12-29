@@ -3,6 +3,7 @@
 import { Suspense } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { backOrHome } from '@/utils/headerBack';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
 
 export default function ImageViewer() {
@@ -30,7 +31,7 @@ function ImageViewerContent() {
   return (
     <>
       <SubHeader>
-        <SubHeader.Left onClick={() => router.back()}>
+        <SubHeader.Left onClick={() => backOrHome(router)}>
           <Image
             src="/icon/arrow-left-subcoral.svg"
             alt="arrowIcon"

@@ -3,6 +3,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { backOrHome } from '@/utils/headerBack';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
 import ProfileImage from '@/components/domain/user/ProfileImage';
 import OptionDropdown from '@/components/ui/Modal/OptionDropdown';
@@ -94,11 +95,7 @@ export default function UserEditPage({
   return (
     <main className="min-h-safe-screen bg-bg-layer-default text-fg-neutral">
       <SubHeader>
-        <SubHeader.Left
-          onClick={() => {
-            router.back();
-          }}
-        >
+        <SubHeader.Left onClick={() => backOrHome(router)}>
           <Image
             src="/icon/arrow-left-subcoral.svg"
             alt="arrowIcon"

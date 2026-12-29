@@ -3,6 +3,7 @@
 import React, { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
+import { backOrHome } from '@/utils/headerBack';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
 import { useTab } from '@/hooks/useTab';
 import List from '@/components/feature/List/List';
@@ -63,11 +64,7 @@ export default function UserFollowPage({
     <Suspense>
       <main>
         <SubHeader>
-          <SubHeader.Left
-            onClick={() => {
-              router.back();
-            }}
-          >
+          <SubHeader.Left onClick={() => backOrHome(router)}>
             <Image
               src="/icon/arrow-left-subcoral.svg"
               alt="arrowIcon"

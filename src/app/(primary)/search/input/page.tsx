@@ -3,6 +3,7 @@
 import { Suspense } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { backOrHome } from '@/utils/headerBack';
 import SearchBar from '@/components/feature/Search/SearchBar';
 import RecentSearch from '@/components/feature/Search/RecentSearch';
 import { SearchHistoryService } from '@/lib/SearchHistoryService';
@@ -61,7 +62,7 @@ function SearchInputContent() {
     <main className="w-full pt-safe-header min-h-safe-screen bg-white">
       <div className="flex items-center gap-12 px-20">
         <button
-          onClick={() => router.back()}
+          onClick={() => backOrHome(router)}
           className="flex-shrink-0"
           aria-label="뒤로가기"
         >

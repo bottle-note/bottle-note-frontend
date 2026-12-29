@@ -1,8 +1,9 @@
 'use client';
 
-import React, { ReactNode, useState } from 'react';
+import React, { ReactNode, useEffect, useState } from 'react';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { trackInternalHistory } from '@/utils/headerBack';
 import { useAuthInitializer } from '@/hooks/useAuthInitializer';
 import Modal from '@/components/ui/Modal/Modal';
 import { AuthProvider } from '@/lib/auth/AuthProvider';
@@ -20,6 +21,8 @@ function AuthInitializer() {
 }
 
 export const Providers = ({ children }: Props) => {
+  useEffect(trackInternalHistory, []);
+
   const [queryClient] = useState(
     () =>
       new QueryClient({

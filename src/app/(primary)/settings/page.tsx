@@ -3,6 +3,7 @@
 import { useMemo, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { backOrHome } from '@/utils/headerBack';
 import { useAuthSession } from '@/hooks/auth/useAuthSession';
 import useModalStore from '@/store/modalStore';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -187,7 +188,7 @@ export default function Settings() {
 
   const getHeaderLeftOnClick = () => {
     if (currentScreen === 'main') {
-      return () => route.back();
+      return () => backOrHome(route);
     }
     return navigateBack;
   };

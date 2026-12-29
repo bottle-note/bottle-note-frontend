@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { BadgeCheck } from 'lucide-react';
+import { backOrHome } from '@/utils/headerBack';
 import { CURATION_V2_SPEC_CODES } from '@/api/curation-v2/constants';
 import type {
   CurationV2DetailItem,
@@ -94,7 +95,7 @@ function TastingEventDetail({ event }: { event: TastingEventDetailItem }) {
     >
       <CurationDetailHeader
         title={event.name}
-        onBack={() => router.back()}
+        onBack={() => backOrHome(router)}
         shareItem={event}
       />
 
@@ -267,7 +268,7 @@ function CurationDetail({
     <div className="min-h-safe-screen bg-bg-layer-default pb-32 text-fg-neutral">
       <CurationDetailHeader
         title={curation.name}
-        onBack={() => router.back()}
+        onBack={() => backOrHome(router)}
         shareItem={curation}
       />
 
@@ -400,7 +401,7 @@ export default function CurationDetailClient({
     return (
       <ErrorFallback
         message="큐레이션 정보를 불러오지 못했습니다."
-        onBack={() => router.back()}
+        onBack={() => backOrHome(router)}
         onRetry={() => refetch()}
       />
     );
@@ -420,7 +421,7 @@ export default function CurationDetailClient({
   return (
     <ErrorFallback
       message="지원하지 않는 큐레이션입니다."
-      onBack={() => router.back()}
+      onBack={() => backOrHome(router)}
       onRetry={() => refetch()}
     />
   );

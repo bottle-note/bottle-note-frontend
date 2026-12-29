@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { backOrHome } from '@/utils/headerBack';
 import type { WhiskyPairingDetailItem } from '@/api/curation-v2/types';
 import BaseImage from '@/components/ui/Display/BaseImage';
 import { CONTENT_FULL_IMAGE_SIZES } from '@/constants/imageSizes';
@@ -20,7 +21,7 @@ export function WhiskyPairingDetail({ pairing }: WhiskyPairingDetailProps) {
     <div className="min-h-safe-screen bg-bg-layer-default pb-32 text-fg-neutral">
       <CurationDetailHeader
         title={pairing.name}
-        onBack={() => router.back()}
+        onBack={() => backOrHome(router)}
         shareItem={pairing}
       />
 

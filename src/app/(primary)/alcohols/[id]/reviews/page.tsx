@@ -4,6 +4,7 @@ import React, { useState, useCallback } from 'react';
 import Image from 'next/image';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { v4 as uuidv4 } from 'uuid';
+import { backOrHome } from '@/utils/headerBack';
 import { ReviewApi } from '@/api/review/review.api';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
 import { ReviewInDetails } from '@/api/alcohol/types';
@@ -105,11 +106,7 @@ function Reviews() {
   return (
     <div className="pb-32 relative">
       <SubHeader>
-        <SubHeader.Left
-          onClick={() => {
-            router.back();
-          }}
-        >
+        <SubHeader.Left onClick={() => backOrHome(router)}>
           <Image
             src="/icon/arrow-left-subcoral.svg"
             alt="arrowIcon"
