@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ExploreApi } from '@/api/explore/explore.api';
 import type { ExploreAlcohol } from '@/api/explore/types';
 import { AlcoholsApi } from '@/api/alcohol/alcohol.api';
@@ -1587,11 +1587,26 @@ describe('바텐더 노트 큐레이션 추천', () => {
 
 describe('바텐더 노트 첫 화면', () => {
   const menus = [
-    '사진으로 찾을래요',
     '위스키 추천해 주세요',
     '큐레이션으로 추천해 주세요',
     '바텐더님과 함께 리뷰를 쓸게요',
   ];
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each(['production', 'preview', undefined])(
+    '개발 배포 외에는 사진으로 찾기를 숨긴다 (배포 환경 %s)',
+    async (env) => {
+      vi.stubEnv('NEXT_PUBLIC_DEPLOY_ENV', env);
+      renderExperience();
+
+      const first = await screen.findByRole('button', { name: menus[0] });
+      const buttons = within(first.parentElement!).getAllByRole('button');
+      expect(buttons.map((button) => button.textContent)).toEqual(menus);
+    },
+  );
 
   it('보기는 설명 없이 기능 이름만으로 고른다', async () => {
     renderExperience();
@@ -1608,7 +1623,8 @@ describe('바텐더 노트 첫 화면', () => {
     }
   });
 
-  it('사진으로 찾기를 맨 앞에 두고, 비로그인이어도 누르면 라벨 스캔 화면으로 간다', async () => {
+  it('개발 배포에서는 첫 메뉴인 사진으로 찾기로 로그인 없이 라벨 스캔에 진입한다', async () => {
+    vi.stubEnv('NEXT_PUBLIC_DEPLOY_ENV', 'development');
     auth.loggedIn = false;
     renderExperience();
 
@@ -1616,7 +1632,10 @@ describe('바텐더 노트 첫 화면', () => {
       name: '사진으로 찾을래요',
     });
     const menuButtons = within(scan.parentElement!).getAllByRole('button');
-    expect(menuButtons.map((button) => button.textContent)).toEqual(menus);
+    expect(menuButtons.map((button) => button.textContent)).toEqual([
+      '사진으로 찾을래요',
+      ...menus,
+    ]);
 
     await press('사진으로 찾을래요');
 
