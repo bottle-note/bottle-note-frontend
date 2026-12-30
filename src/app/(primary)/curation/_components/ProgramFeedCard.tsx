@@ -1,9 +1,9 @@
-import Link from 'next/link';
 import type { ProgramFeedItem } from '@/api/curation-v2/types';
 import BaseImage from '@/components/ui/Display/BaseImage';
 import { ROUTES } from '@/constants/routes';
 import { CONTENT_INSET_IMAGE_SIZES } from '@/constants/imageSizes';
 import { getProgramSummary } from '@/app/(primary)/curation/_utils/parseProgramPayload';
+import CurationDetailLink from './CurationDetailLink';
 
 interface ProgramFeedCardProps {
   program: ProgramFeedItem;
@@ -20,7 +20,7 @@ export function ProgramFeedCard({
   const programCountLabel = `프로그램 ${program.payload.programs?.length ?? 0}개`;
 
   return (
-    <Link href={ROUTES.CURATION.DETAIL(program.id)} className="block">
+    <CurationDetailLink href={ROUTES.CURATION.DETAIL(program.id)}>
       <article className="relative isolate h-248 w-full overflow-hidden rounded-lg bg-bg-neutral-weak">
         <div aria-hidden className="pointer-events-none absolute inset-0 z-0">
           <BaseImage
@@ -71,6 +71,6 @@ export function ProgramFeedCard({
           </div>
         </div>
       </article>
-    </Link>
+    </CurationDetailLink>
   );
 }

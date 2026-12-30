@@ -15,7 +15,6 @@ import { backOrHome } from '@/utils/headerBack';
 import { FormValues } from '@/types/Reply';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
 import { ReplyApi } from '@/api/reply/reply.api';
-import NavLayout from '@/components/ui/Layout/NavLayout';
 import useModalStore from '@/store/modalStore';
 import { useSingleApiCall } from '@/hooks/useSingleApiCall';
 import { parseApiError } from '@/hooks/parseApiError';
@@ -172,7 +171,7 @@ export default function ReviewDetailClient({
   return (
     <FormProvider {...formMethods}>
       {errorInfo ? (
-        <NavLayout>
+        <>
           <SubHeader>
             <SubHeader.Left onClick={() => backOrHome(router)}>
               <Image
@@ -189,10 +188,10 @@ export default function ReviewDetailClient({
             onBack={() => backOrHome(router)}
             onRetry={errorInfo.status !== 404 ? () => refetch() : undefined}
           />
-        </NavLayout>
+        </>
       ) : alcoholInfo && reviewDetails ? (
         <>
-          <NavLayout>
+          <>
             <div className="relative">
               <div
                 className={`absolute inset-0 bg-mainCoral ${isUnmounting ? 'hidden' : ''}`}
@@ -243,7 +242,7 @@ export default function ReviewDetailClient({
                 handleCreateReply={handleCreateReply}
               />
             )}
-          </NavLayout>
+          </>
         </>
       ) : isLoading ? (
         <ReviewDetailsSkeleton />

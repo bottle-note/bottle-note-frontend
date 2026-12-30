@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { throttle } from '@/utils/throttle';
 
 interface ScrollState {
@@ -11,13 +11,19 @@ interface ScrollState {
 const MIN_SCROLLABLE_DISTANCE = 1;
 const SCROLL_DELTA_THRESHOLD = 10;
 
-export const useScrollState = (threshold = 100) => {
+export const useScrollState = (threshold = 100, route?: string) => {
   const [scrollState, setScrollState] = useState<ScrollState>({
     isVisible: true,
     isAtTop: true,
   });
   const lastScrollY = useRef(0);
   const lastMaxScrollY = useRef(0);
+
+  useLayoutEffect(() => {
+    lastScrollY.current = window.scrollY;
+    lastMaxScrollY.current = 0;
+    setScrollState({ isVisible: true, isAtTop: window.scrollY < threshold });
+  }, [route, threshold]);
 
   useEffect(() => {
     const handleScroll = throttle(() => {

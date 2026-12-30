@@ -1,12 +1,11 @@
 'use client';
 
 import React, { Suspense, useEffect, useState } from 'react';
-import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
+import { TitleHeader } from '@/components/ui/Navigation/PageHeader';
 import { backOrHome } from '@/utils/headerBack';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
-import NavLayout from '@/components/ui/Layout/NavLayout';
 import SearchBarLink from '@/components/feature/Search/SearchBarLink';
 import { usePaginatedQuery } from '@/queries/usePaginatedQuery';
 import { HistoryApi } from '@/api/history/history.api';
@@ -155,21 +154,12 @@ function HistoryContent() {
   }, [resetFilter, queryClient]);
 
   return (
-    <NavLayout>
-      <SubHeader>
-        <SubHeader.Left onClick={() => backOrHome(router)}>
-          <Image
-            src="/icon/arrow-left-subcoral.svg"
-            alt="arrowIcon"
-            width={23}
-            height={23}
-          />
-        </SubHeader.Left>
-        <SubHeader.Center>나의 히스토리</SubHeader.Center>
-        <SubHeader.Right>
-          <SubHeader.Menu />
-        </SubHeader.Right>
-      </SubHeader>
+    <>
+      <TitleHeader
+        title="나의 히스토리"
+        onBack={() => backOrHome(router)}
+        right={<SubHeader.Menu />}
+      />
       <main>
         <SearchBarLink
           className="px-20"
@@ -192,6 +182,6 @@ function HistoryContent() {
         />
       </main>
       <HistoryFilterModal isOpen={isOpen} onClose={handleClose} />
-    </NavLayout>
+    </>
   );
 }
