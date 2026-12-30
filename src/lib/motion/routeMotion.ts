@@ -187,8 +187,8 @@ export function routeCommitted(pathname: string) {
   const route = returns.at(-1);
   if (popped && route?.to === pathname) {
     restore(route);
-    fadeContent();
   } else {
     returns = [];
   }
+  fadeContent();
 }

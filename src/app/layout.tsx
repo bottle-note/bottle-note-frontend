@@ -3,6 +3,7 @@ import '@/style/tokens/colors.css';
 import '@/style/tokens/semantic-colors.css';
 import '@/style/globals.css';
 import { GoogleTagManager } from '@next/third-parties/google';
+import RouteMotionObserver from '@/lib/motion/RouteMotionObserver';
 import { Providers } from '@/lib/Providers';
 import { THEME_INITIALIZER_SCRIPT } from '@/lib/theme/theme';
 import { SAFE_AREA_INITIALIZER_SCRIPT } from '@/lib/safe-area';
@@ -148,6 +149,7 @@ export default function RootLayout({
           </noscript>
         )}
         <Providers>
+          <RouteMotionObserver />
           <div className="relative w-full bg-bg-layer-basement min-h-safe-screen">
             <div className="max-w-content justify-center items-center mx-auto">
               {children}
