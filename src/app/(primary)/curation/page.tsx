@@ -128,7 +128,7 @@ function CurationContent() {
   const curationsQuery = useCurationsQuery(
     pageSize,
     trimmedSearchKeyword,
-    isRecommendedTab,
+    isRecommendedTab && !isAuthLoading,
     sortType,
     sortOrder,
   );
@@ -136,7 +136,7 @@ function CurationContent() {
     pageSize,
     trimmedSearchKeyword,
     CURATION_V2_SPEC_CODES.PROGRAM,
-    isProgramTab,
+    isProgramTab && !isAuthLoading,
     sortType,
     sortOrder,
   );
@@ -144,7 +144,7 @@ function CurationContent() {
     pageSize,
     trimmedSearchKeyword,
     CURATION_V2_SPEC_CODES.WHISKY_TASTING_EVENT,
-    isTastingEventTab,
+    isTastingEventTab && !isAuthLoading,
     sortType,
     sortOrder,
   );
@@ -270,13 +270,17 @@ function CurationContent() {
             </Accordion>
           </SideFilterDrawer>
 
-          {activeQuery.isLoading && (
-            <div className="space-y-28 px-20 pb-navbar">
+          {(activeQuery.isLoading || isAuthLoading) && (
+            <div
+              role="status"
+              aria-label="목록 불러오는 중"
+              className="space-y-28 px-20 pb-navbar"
+            >
               <div
-                className={`animate-pulse rounded-lg bg-bg-neutral-weak ${skeletonHeight}`}
+                className={`motion-safe:animate-pulse rounded-lg bg-[var(--color-bg-skeleton-base)] ${skeletonHeight}`}
               />
               <div
-                className={`animate-pulse rounded-lg bg-bg-neutral-weak ${skeletonHeight}`}
+                className={`motion-safe:animate-pulse rounded-lg bg-[var(--color-bg-skeleton-base)] ${skeletonHeight}`}
               />
             </div>
           )}
@@ -312,6 +316,7 @@ function CurationContent() {
             )}
 
           {!activeQuery.isLoading &&
+            !isAuthLoading &&
             !activeQuery.error &&
             activeData &&
             activeData.length > 0 && (

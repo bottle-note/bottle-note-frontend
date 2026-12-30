@@ -147,6 +147,29 @@ describe('ReviewExplorerList', () => {
     });
   });
 
+  it('첫 응답 전에는 리뷰 스켈레톤을 보이고 응답 후 목록으로 교체한다', () => {
+    mockUsePaginatedQuery.mockReturnValue({
+      isLoading: true,
+      isFetching: true,
+      targetRef: { current: null },
+    });
+    const view = () => (
+      <ReviewExplorerList
+        isSearchActive={false}
+        onSearchActiveChange={jest.fn()}
+      />
+    );
+    const { rerender } = render(view());
+    expect(
+      screen.getByRole('status', { name: '리뷰 불러오는 중' }),
+    ).toBeVisible();
+
+    setupPaginatedQuery([{ reviewId: 42 }]);
+    rerender(view());
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByText('review-42')).toBeVisible();
+  });
+
   it('단일 검색어·정렬·별점을 query key와 리뷰 API 요청에 전달한다', async () => {
     setupPaginatedQuery([]);
 

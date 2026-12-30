@@ -16,6 +16,7 @@ interface ListMainProps {
   children: React.ReactNode;
   emptyViewText?: string;
   isListFirstLoading?: boolean;
+  loadingView?: React.ReactNode;
   isScrollLoading?: boolean;
   isError?: boolean;
   isEmpty?: boolean;
@@ -25,6 +26,7 @@ const ListMain = ({
   children,
   emptyViewText,
   isListFirstLoading,
+  loadingView,
   isError,
   isEmpty,
 }: ListMainProps) => {
@@ -86,13 +88,14 @@ const ListMain = ({
           </>
         )}
 
-        {isListFirstLoading && (
-          <section>
-            {Array.from({ length: 5 }).map(() => (
-              <ListItemSkeleton key={uuid()} />
-            ))}
-          </section>
-        )}
+        {isListFirstLoading &&
+          (loadingView ?? (
+            <section>
+              {Array.from({ length: 5 }).map(() => (
+                <ListItemSkeleton key={uuid()} />
+              ))}
+            </section>
+          ))}
       </>
     </section>
   );

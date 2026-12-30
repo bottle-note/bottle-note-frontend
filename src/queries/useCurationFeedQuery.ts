@@ -5,7 +5,10 @@ import type {
 } from '@/api/curation-v2/constants';
 import type { CurationV2FeedData } from '@/api/curation-v2/types';
 import type { SORT_ORDER } from '@/api/_shared/types';
-import { usePaginatedQuery } from '@/queries/usePaginatedQuery';
+import {
+  type PaginatedQueryOptions,
+  usePaginatedQuery,
+} from '@/queries/usePaginatedQuery';
 import { curationV2Keys } from '@/queries/curationV2Keys';
 
 interface UseCurationFeedQueryParams {
@@ -17,17 +20,17 @@ interface UseCurationFeedQueryParams {
   enabled?: boolean;
 }
 
-export const useCurationFeedQuery = ({
+export const curationFeedQuery = ({
   size = 10,
   keyword,
   code,
   sortType,
   sortOrder,
   enabled = true,
-}: UseCurationFeedQueryParams) => {
+}: UseCurationFeedQueryParams): PaginatedQueryOptions<CurationV2FeedData> => {
   const codes = Array.isArray(code) ? [...code] : [code];
 
-  return usePaginatedQuery<CurationV2FeedData>({
+  return {
     queryKey: [
       ...curationV2Keys.feed({
         size,
@@ -50,5 +53,8 @@ export const useCurationFeedQuery = ({
     gcTime: 1000 * 60 * 10,
     refetchOnMount: false,
     enabled: enabled && codes.length > 0,
-  });
+  };
 };
+
+export const useCurationFeedQuery = (params: UseCurationFeedQueryParams) =>
+  usePaginatedQuery(curationFeedQuery(params));
