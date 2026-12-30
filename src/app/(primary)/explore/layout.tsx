@@ -1,5 +1,4 @@
 import { Metadata } from 'next';
-import NavLayout from '@/components/ui/Layout/NavLayout';
 
 export const metadata: Metadata = {
   title: '위스키 둘러보기',
@@ -25,5 +24,5 @@ export default function Layout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return <NavLayout showNavbar>{children}</NavLayout>;
+  return children;
 }

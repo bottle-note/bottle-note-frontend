@@ -23,13 +23,18 @@ export function useNavLayout() {
 }
 
 interface Props {
+  route?: string;
   showNavbar?: boolean;
   children: React.ReactNode;
 }
 
-export default function NavLayout({ showNavbar = true, children }: Props) {
+export default function NavLayout({
+  showNavbar = true,
+  route,
+  children,
+}: Props) {
   const [isNavbarSuppressed, setNavbarSuppressed] = useState(false);
-  const { isVisible: isNavigationVisible } = useScrollState(100);
+  const { isVisible: isNavigationVisible } = useScrollState(100, route);
   const contextValue = useMemo(
     () => ({ isNavbarSuppressed, isNavigationVisible, setNavbarSuppressed }),
     [isNavbarSuppressed, isNavigationVisible],
@@ -37,7 +42,9 @@ export default function NavLayout({ showNavbar = true, children }: Props) {
 
   return (
     <NavLayoutContext.Provider value={contextValue}>
-      <main>{children}</main>
+      <main data-route-body data-motion-content>
+        {children}
+      </main>
       {showNavbar && (
         <Navbar
           isSuppressed={isNavbarSuppressed}

@@ -4,7 +4,6 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { UserApi } from '@/api/user/user.api';
 import { UserInfo as UserInfoType } from '@/api/user/types';
-import AutoHideLogoHeader from '@/components/ui/Navigation/AutoHideLogoHeader';
 import TimelinePreview from '@/components/domain/history/TimelinePreview';
 import PrimaryLinkButton from '@/components/ui/Button/PrimaryLinkButton';
 import useModalStore from '@/store/modalStore';
@@ -13,7 +12,6 @@ import { HistoryApi } from '@/api/history/history.api';
 import { History } from '@/api/history/types';
 import { usePaginatedQuery } from '@/queries/usePaginatedQuery';
 import { ROUTES } from '@/constants/routes';
-import NavLayout from '@/components/ui/Layout/NavLayout';
 import UserInfo from './_components/UserInfo';
 import HistoryOverview from './_components/HistoryOverview';
 
@@ -76,12 +74,11 @@ export default function User({ params: { id } }: { params: { id: string } }) {
   })();
 
   return (
-    <NavLayout>
+    <>
       <main
         data-testid="user-profile-page"
         className="mb-96 bg-bg-layer-default text-fg-neutral"
       >
-        <AutoHideLogoHeader />
         <section className="bg-bg-layer-default px-20">
           <section className="border-t border-stroke-brand-solid">
             <UserInfo
@@ -135,6 +132,6 @@ export default function User({ params: { id } }: { params: { id: string } }) {
           </article>
         </section>
       </main>
-    </NavLayout>
+    </>
   );
 }

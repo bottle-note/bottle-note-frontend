@@ -2,7 +2,6 @@
 
 import { usePathname } from 'next/navigation';
 import TabbedListPageHeader from '@/components/feature/TabbedListPage/TabbedListPageHeader';
-import NavLayout from '@/components/ui/Layout/NavLayout';
 import { ROUTES } from '@/constants/routes';
 import { useTabbedListNavigation } from '@/hooks/useTabbedListNavigation';
 
@@ -35,7 +34,7 @@ export function ImportClearanceNavLayout({
   });
 
   return (
-    <NavLayout showNavbar={isListPage}>
+    <>
       {isListPage ? (
         <TabbedListPageHeader
           tabList={tabList}
@@ -47,6 +46,6 @@ export function ImportClearanceNavLayout({
       ) : (
         children
       )}
-    </NavLayout>
+    </>
   );
 }

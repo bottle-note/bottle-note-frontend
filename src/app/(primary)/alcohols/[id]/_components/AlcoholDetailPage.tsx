@@ -16,10 +16,12 @@ import { backOrHome } from '@/utils/headerBack';
 
 import { useScanDetailEntry } from '@/components/domain/label-scan/scanNavigation';
 import Star from '@/components/ui/Display/Star';
-import { SubHeader } from '@/components/ui/Navigation/SubHeader';
+import {
+  FixedDetailHeader,
+  ShareButton,
+} from '@/components/ui/Navigation/PageHeader';
 import ReviewListItem from '@/app/(primary)/alcohols/[id]/_components/ReviewListItem';
 import PrimaryLinkButton from '@/components/ui/Button/PrimaryLinkButton';
-import NavLayout from '@/components/ui/Layout/NavLayout';
 import EmptyView from '@/components/ui/Display/EmptyView';
 import List from '@/components/feature/List/List';
 import { truncStr } from '@/utils/truncStr';
@@ -42,7 +44,7 @@ import ReviewItemSkeleton from '@/components/ui/Loading/Skeletons/ReviewItemSkel
 import FlavorTags from '@/components/domain/alcohol/FlavorTags';
 import AlcoholRatingInput from '@/components/domain/alcohol/AlcoholRatingInput';
 import ShareDropdown from '@/components/share/ShareDropdown';
-import SemanticIcon from '@/components/ui/Display/SemanticIcon';
+
 import AnimatedCollapse from '@/components/ui/Display/AnimatedCollapse';
 import type { ShareConfig, ShareChannel } from '@/types/share';
 import FloatingReviewButton from './FloatingReviewButton';
@@ -467,147 +469,130 @@ export default function AlcoholDetailPage({
 
   return (
     <div className={fromScan ? 'overflow-x-clip' : undefined}>
-      <NavLayout>
-        {!data || !data.alcohols ? (
-          <AlcoholDetailsSkeleton />
-        ) : (
-          <div
-            className={fromScan ? 'motion-safe:animate-scan-detail' : undefined}
-          >
-            <div className="relative border-b border-stroke-neutral-subtle bg-bg-neutral-weak">
-              {/* 콘텐츠 레이어 */}
-              <div className="relative z-10">
-                <SubHeader bgColor="bg-bg-transparent">
-                  <SubHeader.Left onClick={() => backOrHome(router)}>
-                    <SemanticIcon
-                      src="/icon/arrow-left-white.svg"
-                      width={23}
-                      height={23}
-                      className="text-fg-neutral"
-                      label="뒤로가기"
-                    />
-                  </SubHeader.Left>
-                  <SubHeader.Right onClick={() => setIsShareOpen(true)}>
-                    <SemanticIcon
-                      src="/icon/externallink-outlined-white.svg"
-                      width={23}
-                      height={23}
-                      className="text-fg-neutral"
-                      label="공유하기"
-                    />
-                  </SubHeader.Right>
-                </SubHeader>
-
-                <AlcoholDetailHeader
-                  data={data?.alcohols}
-                  isPicked={isPicked}
-                  setIsPicked={setIsPicked}
-                  isPersonalizedReady={isPersonalizedReady}
-                  isAuthLoading={isAuthLoading}
-                />
-              </div>
+      <FixedDetailHeader
+        onBack={() => backOrHome(router)}
+        right={
+          shareConfig ? (
+            <ShareButton onClick={() => setIsShareOpen(true)} />
+          ) : null
+        }
+      />
+      {!data || !data.alcohols ? (
+        <AlcoholDetailsSkeleton />
+      ) : (
+        <div
+          className={fromScan ? 'motion-safe:animate-scan-detail' : undefined}
+        >
+          <div className="relative border-b border-stroke-neutral-subtle bg-bg-neutral-weak">
+            {/* 콘텐츠 레이어 */}
+            <div className="relative z-10 pt-12">
+              <AlcoholDetailHeader
+                data={data?.alcohols}
+                isPicked={isPicked}
+                setIsPicked={setIsPicked}
+                isPersonalizedReady={isPersonalizedReady}
+                isAuthLoading={isAuthLoading}
+              />
             </div>
-            <div className="mb-20">
-              {isPersonalizedReady ? (
-                <article className="grid place-items-center space-y-8 py-16">
-                  {getRatingMessage(
-                    data?.alcohols?.myAvgRating,
-                    data?.alcohols?.myRating,
-                  )}
-                  <div>
-                    <AlcoholRatingInput
-                      value={rate}
-                      onChange={handleRateChange}
-                      onCommit={handleRateCommit}
-                      tone="brand"
-                    />
-                  </div>
-                </article>
-              ) : (
-                <div aria-hidden="true" className="h-96 animate-pulse" />
-              )}
-              {alcoholMetadataAndTags}
-              {friendsRating}
-            </div>
-            <>
-              <div className="h-16 bg-bg-layer-basement" />
-              {!isFetchedAfterMount ? (
-                <div aria-hidden="true" className="mx-20 space-y-24 pt-34">
-                  <ReviewItemSkeleton />
-                  <ReviewItemSkeleton />
-                </div>
-              ) : !isSuccess ? null : visibleReviews.length > 0 ? (
-                <>
-                  <section id="reviews" className="mx-20 pt-34 pb-20">
-                    {typeof reviewTotalCount === 'number' && (
-                      <div className="mb-10">
-                        <List.Total total={reviewTotalCount} />
-                      </div>
-                    )}
-                    <div className="border-b border-stroke-neutral-subtle" />
-                    {visibleReviews.map((review) => (
-                      <React.Fragment key={review.reviewId}>
-                        <ReviewListItem
-                          data={review}
-                          onRefresh={refreshAlcoholDetails}
-                        />
-                      </React.Fragment>
-                    ))}
-                  </section>
-                  <section className="mx-20 mb-96">
-                    <PrimaryLinkButton
-                      data={{
-                        engName: 'MORE COMMENTS',
-                        korName: isGuest
-                          ? guestMoreReviewsLabel
-                          : '리뷰 더 보기',
-                        icon: true,
-                        linkSrc: {
-                          pathname: ROUTES.ALCOHOL.REVIEWS(String(alcoholId)),
-                          query: {
-                            name: data?.alcohols?.korName,
-                          },
-                        },
-                        handleBeforeRouteChange: (
-                          e: React.MouseEvent<HTMLAnchorElement, MouseEvent>,
-                        ) => {
-                          if (!isLoggedIn) {
-                            e.preventDefault();
-                            bridgeToLogin(
-                              { trigger: 'comment' },
-                              { returnTo: reviewsHref },
-                            );
-                          }
-                        },
-                      }}
-                    />
-                  </section>
-                </>
-              ) : (
-                <section className="py-20">
-                  <EmptyView text="아직 리뷰가 없어요!" />
-                </section>
-              )}
-            </>
           </div>
-        )}
-        {shareConfig && (
-          <ShareDropdown
-            isOpen={isShareOpen}
-            onClose={() => setIsShareOpen(false)}
-            config={shareConfig}
-            onShare={handleShare}
-          />
-        )}
-        {isLoggedIn && data?.alcohols?.alcoholId && (
-          <FloatingReviewButton alcoholId={String(data.alcohols.alcoholId)} />
-        )}
-        <RatingSuccessModal
-          isOpen={isRatingSuccessOpen}
-          rating={successfulRating}
-          onClose={handleRatingSuccessClose}
+          <div className="mb-20">
+            {isPersonalizedReady ? (
+              <article className="grid place-items-center space-y-8 py-16">
+                {getRatingMessage(
+                  data?.alcohols?.myAvgRating,
+                  data?.alcohols?.myRating,
+                )}
+                <div>
+                  <AlcoholRatingInput
+                    value={rate}
+                    onChange={handleRateChange}
+                    onCommit={handleRateCommit}
+                    tone="brand"
+                  />
+                </div>
+              </article>
+            ) : (
+              <div aria-hidden="true" className="h-96 animate-pulse" />
+            )}
+            {alcoholMetadataAndTags}
+            {friendsRating}
+          </div>
+          <>
+            <div className="h-16 bg-bg-layer-basement" />
+            {!isFetchedAfterMount ? (
+              <div aria-hidden="true" className="mx-20 space-y-24 pt-34">
+                <ReviewItemSkeleton />
+                <ReviewItemSkeleton />
+              </div>
+            ) : !isSuccess ? null : visibleReviews.length > 0 ? (
+              <>
+                <section id="reviews" className="mx-20 pt-34 pb-20">
+                  {typeof reviewTotalCount === 'number' && (
+                    <div className="mb-10">
+                      <List.Total total={reviewTotalCount} />
+                    </div>
+                  )}
+                  <div className="border-b border-stroke-neutral-subtle" />
+                  {visibleReviews.map((review) => (
+                    <React.Fragment key={review.reviewId}>
+                      <ReviewListItem
+                        data={review}
+                        onRefresh={refreshAlcoholDetails}
+                      />
+                    </React.Fragment>
+                  ))}
+                </section>
+                <section className="mx-20 mb-96">
+                  <PrimaryLinkButton
+                    data={{
+                      engName: 'MORE COMMENTS',
+                      korName: isGuest ? guestMoreReviewsLabel : '리뷰 더 보기',
+                      icon: true,
+                      linkSrc: {
+                        pathname: ROUTES.ALCOHOL.REVIEWS(String(alcoholId)),
+                        query: {
+                          name: data?.alcohols?.korName,
+                        },
+                      },
+                      handleBeforeRouteChange: (
+                        e: React.MouseEvent<HTMLAnchorElement, MouseEvent>,
+                      ) => {
+                        if (!isLoggedIn) {
+                          e.preventDefault();
+                          bridgeToLogin(
+                            { trigger: 'comment' },
+                            { returnTo: reviewsHref },
+                          );
+                        }
+                      },
+                    }}
+                  />
+                </section>
+              </>
+            ) : (
+              <section className="py-20">
+                <EmptyView text="아직 리뷰가 없어요!" />
+              </section>
+            )}
+          </>
+        </div>
+      )}
+      {shareConfig && (
+        <ShareDropdown
+          isOpen={isShareOpen}
+          onClose={() => setIsShareOpen(false)}
+          config={shareConfig}
+          onShare={handleShare}
         />
-      </NavLayout>
+      )}
+      {isLoggedIn && data?.alcohols?.alcoholId && (
+        <FloatingReviewButton alcoholId={String(data.alcohols.alcoholId)} />
+      )}
+      <RatingSuccessModal
+        isOpen={isRatingSuccessOpen}
+        rating={successfulRating}
+        onClose={handleRatingSuccessClose}
+      />
     </div>
   );
 }

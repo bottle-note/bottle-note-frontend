@@ -1,10 +1,10 @@
-import Link from 'next/link';
 import type { TastingEventFeedItem } from '@/api/curation-v2/types';
 import AutoMarqueeText from '@/components/ui/Display/AutoMarqueeText';
 import BaseImage from '@/components/ui/Display/BaseImage';
 import { ROUTES } from '@/constants/routes';
 import { CONTENT_INSET_IMAGE_SIZES } from '@/constants/imageSizes';
 import { TastingEventInfoCard } from '@/app/(primary)/curation/_components/TastingEventInfoCard';
+import CurationDetailLink from './CurationDetailLink';
 
 interface TastingEventFeedCardProps {
   event: TastingEventFeedItem;
@@ -16,7 +16,7 @@ export function TastingEventFeedCard({
   priority = false,
 }: TastingEventFeedCardProps) {
   return (
-    <Link href={ROUTES.CURATION.DETAIL(event.id)} className="block">
+    <CurationDetailLink href={ROUTES.CURATION.DETAIL(event.id)}>
       <article className="relative isolate h-390 w-full overflow-hidden rounded-lg bg-bg-neutral-weak">
         <div aria-hidden className="pointer-events-none absolute inset-0 z-0">
           <BaseImage
@@ -50,6 +50,6 @@ export function TastingEventFeedCard({
           <TastingEventInfoCard payload={event.payload} />
         </div>
       </article>
-    </Link>
+    </CurationDetailLink>
   );
 }

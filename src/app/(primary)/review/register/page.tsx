@@ -11,7 +11,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm, FormProvider } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
-import { backOrHome } from '@/utils/headerBack';
 import { FormValues, ReviewTempData } from '@/types/Review';
 import { reviewSchema } from '@/app/(primary)/review/_schemas/reviewFormSchema';
 import Button from '@/components/ui/Button/Button';
@@ -22,6 +21,7 @@ import { useRequireLogin } from '@/hooks/auth/useRequireLogin';
 import { useAlcoholDetails } from '@/app/(primary)/review/hook/useAlcoholDetails';
 import { useErrorModal } from '@/hooks/useErrorModal';
 import { useReviewAutoSave } from '@/app/(primary)/review/hook/useReviewAutoSave';
+import { useReviewExitGuard } from '@/app/(primary)/review/hook/useReviewExitGuard';
 import { useReviewSubmission } from '@/app/(primary)/review/hook/useReviewSubmission';
 import useModalStore from '@/store/modalStore';
 import Toast from '@/components/ui/Interactive/Toast';
@@ -82,6 +82,8 @@ function ReviewRegister() {
 
   const {
     handleSubmit,
+    register,
+    resetField,
     reset,
     watch,
     formState: { isDirty, errors },
@@ -148,12 +150,11 @@ function ReviewRegister() {
 
   useEffect(() => {
     if (!isAlcoholLoading && userRating) {
-      reset((prev) => ({
-        ...prev,
-        rating: userRating,
-      }));
+      // 별점 응답을 기다리며 입력한 본문은 변경 상태를 유지한다.
+      register('rating');
+      resetField('rating', { defaultValue: userRating });
     }
-  }, [userRating, isAlcoholLoading]);
+  }, [userRating, isAlcoholLoading, register, resetField]);
 
   const { showErrorModal } = useErrorModal<FormValues>(errors);
 
@@ -198,28 +199,7 @@ function ReviewRegister() {
     router.push(`/inquire/register?${inquireParams.toString()}`);
   };
 
-  const handleBack = () => {
-    if (!selectedAlcoholId) {
-      backOrHome(router);
-      return;
-    }
-
-    if (isDirty) {
-      handleModalState({
-        isShowModal: true,
-        mainText: '작성 중인 내용이 있습니다.\n정말 뒤로 가시겠습니까?',
-        type: 'CONFIRM',
-        handleConfirm: () => {
-          handleModalState({ isShowModal: false });
-          backOrHome(router);
-        },
-        handleCancel: () => handleModalState({ isShowModal: false }),
-      });
-    } else {
-      backOrHome(router);
-    }
-  };
-
+  const handleBack = useReviewExitGuard(isDirty);
   const isEmptyState = !selectedAlcoholId;
 
   const handleSubmitClick = () => {

@@ -1,6 +1,5 @@
 import { Metadata } from 'next';
 import { sectionTitle } from '@/shared/seo/site';
-import { CurationNavLayout } from './_components/CurationNavLayout';
 
 export const metadata: Metadata = {
   title: sectionTitle('큐레이션'),
@@ -19,5 +18,5 @@ export default function Layout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return <CurationNavLayout>{children}</CurationNavLayout>;
+  return children;
 }

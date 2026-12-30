@@ -5,7 +5,6 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { backOrHome } from '@/utils/headerBack';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
-import NavLayout from '@/components/ui/Layout/NavLayout';
 import ErrorFallback from '@/components/ui/Display/ErrorFallback';
 
 export default function PrimaryError({
@@ -17,7 +16,7 @@ export default function PrimaryError({
   const router = useRouter();
 
   return (
-    <NavLayout>
+    <>
       <SubHeader>
         <SubHeader.Left onClick={() => backOrHome(router)}>
           <Image
@@ -30,6 +29,6 @@ export default function PrimaryError({
         <SubHeader.Center>오류</SubHeader.Center>
       </SubHeader>
       <ErrorFallback onBack={() => backOrHome(router)} onRetry={reset} />
-    </NavLayout>
+    </>
   );
 }

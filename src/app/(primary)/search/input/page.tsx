@@ -1,8 +1,8 @@
 'use client';
 
 import { Suspense } from 'react';
-import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { SearchHeader } from '@/components/ui/Navigation/PageHeader';
 import { backOrHome } from '@/utils/headerBack';
 import SearchBar from '@/components/feature/Search/SearchBar';
 import RecentSearch from '@/components/feature/Search/RecentSearch';
@@ -60,27 +60,13 @@ function SearchInputContent() {
 
   return (
     <main className="w-full pt-safe-header min-h-safe-screen bg-white">
-      <div className="flex items-center gap-12 px-20">
-        <button
-          onClick={() => backOrHome(router)}
-          className="flex-shrink-0"
-          aria-label="뒤로가기"
-        >
-          <Image
-            src="/icon/arrow-left-subcoral.svg"
-            alt="뒤로가기"
-            width={23}
-            height={23}
-          />
-        </button>
-        <div className="flex-1">
-          <SearchBar
-            handleSearch={onSearch}
-            placeholder="어떤 술을 찾고 계신가요?"
-            initialValue={initialKeyword}
-          />
-        </div>
-      </div>
+      <SearchHeader onBack={() => backOrHome(router)}>
+        <SearchBar
+          handleSearch={onSearch}
+          placeholder="어떤 술을 찾고 계신가요?"
+          initialValue={initialKeyword}
+        />
+      </SearchHeader>
 
       <div className="mt-20">
         <RecentSearch handleSearch={onSearch} />
