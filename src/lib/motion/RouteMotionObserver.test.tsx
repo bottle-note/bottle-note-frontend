@@ -38,10 +38,50 @@ describe('기본 페이지 전환', () => {
     rerender(screenAt('/settings'));
     expect(animate).toHaveBeenCalledTimes(1);
     expect(animate).toHaveBeenCalledWith(
-      [{ opacity: 0.65 }, { opacity: 1 }],
-      expect.objectContaining({ duration: 160 }),
+      [{ left: '16px' }, { left: '0px' }],
+      expect.objectContaining({ duration: 200 }),
     );
+
+    window.dispatchEvent(new PopStateEvent('popstate'));
     rerender(screenAt('/'));
+    expect(animate).toHaveBeenCalledTimes(2);
+    expect(animate).toHaveBeenLastCalledWith(
+      [{ left: '-16px' }, { left: '0px' }],
+      expect.objectContaining({ duration: 200 }),
+    );
+  });
+
+  it('브라우저 앞으로 가기는 오른쪽에서 진입한다', () => {
+    const original = Object.getOwnPropertyDescriptor(window, 'navigation');
+    const entry = { index: 0 };
+    Object.defineProperty(window, 'navigation', {
+      configurable: true,
+      value: { currentEntry: entry },
+    });
+    try {
+      const { rerender } = render(screenAt('/'));
+      entry.index = 1;
+      window.history.replaceState(null, '', '/settings');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      rerender(screenAt('/settings'));
+      expect(animate).toHaveBeenCalledWith(
+        [{ left: '16px' }, { left: '0px' }],
+        expect.objectContaining({ duration: 200 }),
+      );
+    } finally {
+      window.history.replaceState(null, '', '/');
+      if (original) Object.defineProperty(window, 'navigation', original);
+      else Reflect.deleteProperty(window, 'navigation');
+    }
+  });
+
+  it('연속 이동하면 이전 슬라이드를 중단하고 마지막 화면만 움직인다', () => {
+    const cancel = jest.fn();
+    animate.mockReturnValueOnce({ cancel });
+    const { rerender } = render(screenAt('/'));
+    rerender(screenAt('/settings'));
+    rerender(screenAt('/login'));
+    expect(cancel).toHaveBeenCalledTimes(1);
     expect(animate).toHaveBeenCalledTimes(2);
   });
 

@@ -151,7 +151,7 @@ export default function RootLayout({
         <Providers>
           <RouteMotionObserver />
           <div className="relative w-full bg-bg-layer-basement min-h-safe-screen">
-            <div className="max-w-content justify-center items-center mx-auto">
+            <div className="max-w-content justify-center items-center mx-auto overflow-x-clip">
               {children}
             </div>
 

@@ -42,7 +42,7 @@ export default function NavLayout({
 
   return (
     <NavLayoutContext.Provider value={contextValue}>
-      <main data-route-body data-motion-content>
+      <main data-route-body data-motion-content className="relative">
         {children}
       </main>
       {showNavbar && (
