@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import RouteMotionObserver from '@/lib/motion/RouteMotionObserver';
 import useModalStore from '@/store/modalStore';
 import { useWebViewInit } from '@/hooks/useWebViewInit';
 import LoginModal from '@/components/domain/auth/LoginModal';
@@ -20,7 +21,8 @@ export default function Layout({
 
   return (
     <div className="bg-bg-layer-default text-fg-neutral flex flex-col w-full mx-auto min-h-safe-screen">
-      <main>{children}</main>
+      <RouteMotionObserver />
+      <main data-route-body>{children}</main>
       <AppStorePrompt />
       {loginState.isShowLoginModal && (
         <LoginModal
