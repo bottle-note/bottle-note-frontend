@@ -16,10 +16,10 @@ import {
   useWindowVirtualizer,
 } from '@tanstack/react-virtual';
 import { usePaginatedQuery } from '@/queries/usePaginatedQuery';
-import { ExploreApi } from '@/api/explore/explore.api';
 import { ReviewApi } from '@/api/review/review.api';
-import { ExploreReview } from '@/api/explore/types';
+import type { ExploreReviewsResponse as ReviewListData } from '@/api/explore/types';
 import type { ApiResponse } from '@/api/_shared/types';
+import TabListSkeleton from '@/components/feature/TabbedListPage/TabListSkeleton';
 import List from '@/components/feature/List/List';
 import {
   GuestListGate,
@@ -29,6 +29,7 @@ import useModalStore from '@/store/modalStore';
 import { DEBOUNCE_DELAY } from '@/constants/common';
 import ReviewCard from './ReviewListItem';
 import { ExploreSearchBar } from './ExploreSearchBar';
+import { reviewListQuery } from '../../_utils/tabListQueries';
 import { useExploreFilters } from '../_hooks/useExploreFilters';
 import { useExploreSearch } from '../_hooks/useExploreSearch';
 import { useExploreSort } from '../_hooks/useExploreSort';
@@ -38,10 +39,6 @@ import { REVIEW_EXPLORE_TAB_ID } from '../_constants/exploreTabs';
 interface ReviewExplorerListProps {
   isSearchActive: boolean;
   onSearchActiveChange: (active: boolean) => void;
-}
-
-interface ReviewListData {
-  items: ExploreReview[];
 }
 
 interface PendingReviewLike {
@@ -65,7 +62,13 @@ export const ReviewExplorerList = ({
 }: ReviewExplorerListProps) => {
   const queryClient = useQueryClient();
   const { handleModalState } = useModalStore();
-  const { isLoggedIn, user, isGuest, pageSize } = useGuestPagedSession(10);
+  const {
+    isLoggedIn,
+    user,
+    isGuest,
+    isLoading: isAuthLoading,
+    pageSize,
+  } = useGuestPagedSession(10);
   const { inputKeyword, debouncedKeyword, isTyping, setInputKeyword } =
     useExploreSearch({ tabId: REVIEW_EXPLORE_TAB_ID });
   const { sortPresets, selectedSort, selectSort } = useExploreSort({
@@ -73,25 +76,18 @@ export const ReviewExplorerList = ({
   });
   const { ratingPreset } = useExploreFilters();
 
-  const queryKey = useMemo(
-    () => [
-      'explore.reviews',
-      user?.userId ?? null,
-      ratingPreset?.id ?? 'all',
-      debouncedKeyword,
-      selectedSort.sortType,
-      selectedSort.sortOrder,
-      pageSize,
-    ],
-    [
-      debouncedKeyword,
-      ratingPreset?.id,
-      selectedSort.sortOrder,
-      selectedSort.sortType,
-      user?.userId,
-      pageSize,
-    ],
+  const query = useMemo(
+    () =>
+      reviewListQuery({
+        userId: user?.userId ?? null,
+        size: pageSize,
+        keyword: debouncedKeyword,
+        sort: selectedSort,
+        rating: ratingPreset,
+      }),
+    [user?.userId, pageSize, debouncedKeyword, selectedSort, ratingPreset],
   );
+  const { queryKey } = query;
   const measurementCacheKey = JSON.stringify(queryKey);
   useScrollToTopOnSearchChange(measurementCacheKey);
 
@@ -103,23 +99,7 @@ export const ReviewExplorerList = ({
     isPlaceholderData,
     targetRef,
     error,
-  } = usePaginatedQuery<ReviewListData>({
-    queryKey,
-    queryFn: ({ pageParam, signal }) => {
-      return ExploreApi.getReviews({
-        keyword: debouncedKeyword || undefined,
-        sortType: selectedSort.sortType,
-        sortOrder: selectedSort.sortOrder,
-        ratingFrom: ratingPreset?.ratingFrom,
-        ratingTo: ratingPreset?.ratingTo,
-        ...{
-          cursor: pageParam,
-          size: pageSize,
-          signal,
-        },
-      });
-    },
-  });
+  } = usePaginatedQuery({ ...query, enabled: !isAuthLoading });
 
   const reviews = useMemo(
     () => reviewList?.flatMap((listData) => listData.data.items) ?? [],
@@ -335,7 +315,8 @@ export const ReviewExplorerList = ({
         onSelectSort={selectSort}
       />
       <List
-        isListFirstLoading={isFirstLoading}
+        isListFirstLoading={isAuthLoading || isFirstLoading}
+        loadingView={<TabListSkeleton variant="reviews" />}
         isError={!!error}
         isScrollLoading={isFetchingNextPage}
         isEmpty={

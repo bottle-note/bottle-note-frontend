@@ -7,11 +7,14 @@ import { useWebViewInit } from '@/hooks/useWebViewInit';
 import LoginModal from '@/components/domain/auth/LoginModal';
 import AppStorePrompt from '@/components/feature/AppStorePrompt/AppStorePrompt';
 
+import { useTabPrefetch } from './_utils/useTabPrefetch';
+
 export default function Layout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  useTabPrefetch();
   const { loginState, handleLoginState } = useModalStore();
   const { initWebView, isMobile } = useWebViewInit();
 

@@ -15,7 +15,7 @@ const DEFAULT_INTERSECTION_OPTIONS: IntersectionObserverInit = {
   threshold: 0,
 };
 
-interface Props<T> {
+export interface PaginatedQueryOptions<T> {
   queryKey: QueryKey;
   queryFn: (
     context: QueryFunctionContext<QueryKey, string | undefined>,
@@ -50,7 +50,7 @@ export const usePaginatedQuery = <T>({
   gcTime = 1000 * 60 * 10,
   intersectionOptions = DEFAULT_INTERSECTION_OPTIONS,
   intersectionThrottleMs,
-}: Props<T>) => {
+}: PaginatedQueryOptions<T>) => {
   const queryClient = useQueryClient();
   const queryHash = hashKey(queryKey);
   const restartGuardRef = useRef({ queryHash, used: false });

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { format, isValid, parseISO } from 'date-fns';
+import TabListSkeleton from '@/components/feature/TabbedListPage/TabListSkeleton';
 import List from '@/components/feature/List/List';
 import Button from '@/components/ui/Button/Button';
 import {
@@ -11,14 +12,13 @@ import {
 } from '@/components/feature/auth/GuestListGate';
 import { useTabbedListPageSearch } from '@/components/feature/TabbedListPage/TabbedListPageHeader';
 import { usePaginatedQuery } from '@/queries/usePaginatedQuery';
-import { MfdsApi } from '@/api/mfds/mfds.api';
-import type { MfdsAlcoholListItem } from '@/api/mfds/types';
 import { trackGA4Event } from '@/utils/analytics/ga4';
 import ImportClearanceFilter from './ImportClearanceFilter';
 import ImportClearanceListItem from './ImportClearanceListItem';
-
-const PAGE_SIZE = 20;
-const GUEST_PAGE_SIZE = 12;
+import {
+  IMPORT_PAGE_SIZES,
+  importListQuery,
+} from '../../_utils/tabListQueries';
 
 export default function ImportClearanceList() {
   const pathname = usePathname();
@@ -30,7 +30,7 @@ export default function ImportClearanceList() {
     isGuest,
     isLoading: isAuthLoading,
     pageSize,
-  } = useGuestPagedSession(PAGE_SIZE, GUEST_PAGE_SIZE);
+  } = useGuestPagedSession(...IMPORT_PAGE_SIZES);
   const [inputKeyword, setInputKeyword] = useState(() =>
     normalizeKeyword(searchParams.get('keyword') ?? ''),
   );
@@ -108,33 +108,19 @@ export default function ImportClearanceList() {
     data: pages,
     error,
     isLoading,
-    isFetching,
     isFetchingNextPage,
-    hasNextPage,
     targetRef,
     refetch,
-  } = usePaginatedQuery<MfdsAlcoholListItem[]>({
-    queryKey: [
-      'mfds.alcohols',
+  } = usePaginatedQuery({
+    ...importListQuery({
       keyword,
       processedDateFrom,
       processedDateTo,
       exportCountry,
       alcoholCategory,
-      pageSize,
-    ],
-    queryFn: ({ pageParam, signal }) =>
-      MfdsApi.getAlcohols({
-        keyword: keyword || undefined,
-        processedDateFrom: processedDateFrom || undefined,
-        processedDateTo: processedDateTo || undefined,
-        exportCountry: exportCountry || undefined,
-        alcoholCategoryKo: alcoholCategory || undefined,
-        cursor: pageParam,
-        size: pageSize,
-        signal,
-      }),
-    staleTime: 1000 * 60 * 5,
+      size: pageSize,
+    }),
+    enabled: !isAuthLoading,
   });
 
   const items = useMemo(
@@ -211,7 +197,8 @@ export default function ImportClearanceList() {
         />
         <List
           emptyViewText="조건에 맞는 수입 정보가 없어요."
-          isListFirstLoading={isLoading}
+          isListFirstLoading={isAuthLoading || isLoading}
+          loadingView={<TabListSkeleton variant="imports" />}
           isError={Boolean(error) && items.length === 0}
           isEmpty={isEmpty}
         >
