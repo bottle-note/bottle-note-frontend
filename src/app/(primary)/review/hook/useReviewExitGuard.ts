@@ -2,15 +2,8 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { returnWithMotion } from '@/lib/motion/routeMotion';
 import useModalStore from '@/store/modalStore';
-import { guardHistoryTraversal } from '@/utils/historyTraversal';
+import { guardHistoryTraversal, historyIndex } from '@/utils/historyTraversal';
 import { backOrHome } from '@/utils/headerBack';
-
-function currentIndex() {
-  const { navigation } = window as Window & {
-    navigation?: { currentEntry?: { index: number } };
-  };
-  return navigation?.currentEntry?.index;
-}
 
 export function useReviewExitGuard(isDirty: boolean) {
   const router = useRouter();
@@ -39,7 +32,7 @@ export function useReviewExitGuard(isDirty: boolean) {
     if (!isDirty) return undefined;
 
     const path = window.location.pathname;
-    let index = currentIndex();
+    let index = historyIndex();
     let pendingDelta = 0;
 
     const onPop = (event: PopStateEvent) => {
@@ -48,7 +41,7 @@ export function useReviewExitGuard(isDirty: boolean) {
       if (window.location.pathname === path) {
         // 테이스팅 노트 등 작성 화면 내부의 기록은 그대로 처리한다.
         if (!pendingDelta) {
-          index = currentIndex();
+          index = historyIndex();
           return;
         }
         event.stopImmediatePropagation();
@@ -64,7 +57,7 @@ export function useReviewExitGuard(isDirty: boolean) {
       // popstate 시점에는 URL이 이미 바뀌었다. Next가 폼을 내리기 전에
       // 원래 기록으로 복귀하고, 확인한 경우에만 요청한 이동을 다시 실행한다.
       event.stopImmediatePropagation();
-      const destination = currentIndex();
+      const destination = historyIndex();
       pendingDelta =
         index != null && destination != null && destination !== index
           ? destination - index

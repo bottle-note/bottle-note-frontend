@@ -1,3 +1,5 @@
+import { historyIndex } from '@/utils/historyTraversal';
+
 type Entry = 'push' | 'tab-left' | 'tab-right' | 'review-enter';
 type Motion = Entry | 'pop' | 'review-exit';
 
@@ -23,6 +25,8 @@ let pending: Change | undefined;
 let running: Transition | undefined;
 let returns: ReturnRoute[] = [];
 let historyTarget: string | undefined;
+let previousIndex: number | undefined;
+let slide: Animation | undefined;
 
 const reduced = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -34,19 +38,22 @@ function stopTransition() {
 }
 
 function cancel() {
+  slide?.cancel();
+  slide = undefined;
   pending?.complete(false);
   stopTransition();
 }
 
-function fadeContent() {
+function slideContent(fromLeft: boolean) {
   if (reduced()) return;
   const content =
     document.querySelector('[data-motion-content]') ??
     document.querySelector('[data-route-body]');
-  content?.animate?.([{ opacity: 0.65 }, { opacity: 1 }], {
-    duration: 160,
-    easing: 'cubic-bezier(0.22, 0.68, 0.35, 1)',
-  });
+  // transform으로 본문을 옮기면 내부 fixed 버튼의 기준이 뷰포트에서 본문으로 바뀐다.
+  slide = content?.animate?.(
+    [{ left: fromLeft ? '-16px' : '16px' }, { left: '0px' }],
+    { duration: 200, easing: 'cubic-bezier(0.22, 0.68, 0.35, 1)' },
+  );
 }
 
 // Next 라우터 호출은 동기식이지만 목적지의 React 커밋은 나중에 올 수 있다.
@@ -75,7 +82,13 @@ function changeRoute(
       window.clearTimeout(snapshotDeadline);
       if (success) {
         onCommit();
-        if (!running) fadeContent();
+        if (!running) {
+          slideContent(
+            motion === 'pop' ||
+              motion === 'review-exit' ||
+              motion === 'tab-left',
+          );
+        }
       } else {
         stopTransition();
       }
@@ -164,6 +177,7 @@ export function returnWithMotion(back: () => void) {
 }
 
 export function observeHistory() {
+  previousIndex = historyIndex();
   const onPop = () => {
     historyTarget = window.location.pathname;
   };
@@ -178,6 +192,11 @@ export function observeHistory() {
 
 export function routeCommitted(pathname: string) {
   const popped = historyTarget === pathname;
+  const index = historyIndex();
+  // popstate는 앞으로 가기에도 발생한다. 기록 순서를 알 수 없는 WebView에서는 뒤로 가기로 본다.
+  const back =
+    popped && (index == null || previousIndex == null || index < previousIndex);
+  previousIndex = index;
   historyTarget = undefined;
   if (pending?.destination === pathname) {
     pending.complete(true);
@@ -185,10 +204,10 @@ export function routeCommitted(pathname: string) {
   }
   cancel();
   const route = returns.at(-1);
-  if (popped && route?.to === pathname) {
+  if (back && route?.to === pathname) {
     restore(route);
   } else {
     returns = [];
   }
-  fadeContent();
+  slideContent(back);
 }
