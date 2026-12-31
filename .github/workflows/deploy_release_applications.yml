@@ -320,7 +320,6 @@ jobs:
         env:
           REGISTRY: ${{ secrets.REGISTRY_ADDRESS }}
           IMAGE_TAG: ${{ needs.release-gate.outputs.image-tag }}
-          IMAGE_DIGEST: ${{ needs.build-frontend-image.outputs.image-digest }}
         run: |
           set -euo pipefail
           if [[ ! -f kustomization.yaml || -L kustomization.yaml ]] ||
@@ -328,12 +327,12 @@ jobs:
             echo '::error::Missing tracked deploy/overlays/production/kustomization.yaml in bottle-note/deploy main'
             exit 1
           fi
-          [[ -n "$REGISTRY" && "$IMAGE_TAG" =~ ^frontend_[0-9]+\.[0-9]+\.[0-9]+$ && "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || {
+          [[ -n "$REGISTRY" && "$IMAGE_TAG" =~ ^frontend_[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
             echo '::error::Invalid production image inputs'
             exit 1
           }
 
-          kustomize edit set image "${IMAGE_NAME}=${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}@${IMAGE_DIGEST}"
+          kustomize edit set image "${IMAGE_NAME}=${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
           git add -- kustomization.yaml
           if git diff --cached --quiet; then
             exit 0
