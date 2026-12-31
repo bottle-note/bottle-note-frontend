@@ -294,41 +294,54 @@ jobs:
 
   update-production:
     name: update frontend production image
-    if: github.event_name == 'release'
+    if: >-
+      github.event_name == 'release' && github.event.action == 'published' &&
+      needs.release-gate.outputs.deployment-source == 'github-release'
     needs:
       - release-gate
       - build-frontend-image
     runs-on: ubuntu-latest
     steps:
-      - name: checkout code with submodules
+      - name: checkout deployment repository
         uses: actions/checkout@v7
         with:
-          submodules: true
+          repository: bottle-note/deploy
+          ref: refs/heads/main
+          path: gitops-deploy
           token: ${{ secrets.GIT_ACCESS_TOKEN }}
+          sparse-checkout: /deploy/overlays/production/kustomization.yaml
+          sparse-checkout-cone-mode: false
 
       - name: setup kustomize
         uses: imranismail/setup-kustomize@v3
 
-      - name: update production image tag
+      - name: record production image in deploy main
+        working-directory: gitops-deploy/deploy/overlays/production
         env:
           REGISTRY: ${{ secrets.REGISTRY_ADDRESS }}
           IMAGE_TAG: ${{ needs.release-gate.outputs.image-tag }}
         run: |
-          cd git.environment-variables
-          git checkout main
-          cd deploy/overlays/production
-          kustomize edit set image "bottlenote-frontend=${REGISTRY}/${{ env.IMAGE_NAME }}:${IMAGE_TAG}"
+          set -euo pipefail
+          if [[ ! -f kustomization.yaml || -L kustomization.yaml ]] ||
+            ! git ls-files --error-unmatch -- kustomization.yaml >/dev/null; then
+            echo '::error::Missing tracked deploy/overlays/production/kustomization.yaml in bottle-note/deploy main'
+            exit 1
+          fi
+          [[ -n "$REGISTRY" && "$IMAGE_TAG" =~ ^frontend_[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo '::error::Invalid production image inputs'
+            exit 1
+          }
 
-      - name: commit and push with retry
-        run: |
-          cd git.environment-variables
+          kustomize edit set image "${IMAGE_NAME}=${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
+          git add -- kustomization.yaml
+          if git diff --cached --quiet; then
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add deploy/overlays/production/kustomization.yaml
-          git diff --staged --quiet && exit 0
-          git commit -m "chore(frontend): update production image tag to ${{ needs.release-gate.outputs.image-tag }}"
-          for i in {1..5}; do
-            git pull --rebase origin main && git push origin main && exit 0
-            sleep $((i * 2))
-          done
-          exit 1
+          git commit -m "chore(frontend): update production image to ${IMAGE_TAG}"
+          # 다른 배포가 먼저 기록됐다면 현재 main에서 배포 대상을 다시 확인해야 한다.
+          git push origin HEAD:refs/heads/main || {
+            echo '::error::Could not update bottle-note/deploy main. Check write access and concurrent changes before retrying.'
+            exit 1
+          }
