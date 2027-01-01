@@ -9,7 +9,7 @@ type Props<T extends { id: string; name: string }> = {
     id: string,
   ) => (el: HTMLDivElement | HTMLButtonElement | null) => void;
   tabList: T[];
-  scrollContainerRef?: RefObject<HTMLDivElement>;
+  scrollContainerRef?: RefObject<HTMLDivElement | null>;
   surface?: 'default' | 'floating';
 };
 

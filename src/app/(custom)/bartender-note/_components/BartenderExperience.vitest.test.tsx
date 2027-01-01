@@ -559,14 +559,13 @@ async function choose(title: string) {
 
 /** 다음 질문을 받는 동안 앞 질문의 같은 이름 버튼이 비활성으로 남으므로, 누를 수 있는 버튼을 다시 찾는다. */
 async function press(name: string | RegExp | ((name: string) => boolean)) {
-  const button = await waitFor(() => {
-    const enabled = screen
+  const enabledButton = () =>
+    screen
       .getAllByRole('button', { name })
       .find((candidate) => !(candidate as HTMLButtonElement).disabled);
-    expect(enabled).toBeDefined();
-    return enabled!;
-  });
-  fireEvent.click(button);
+  await waitFor(() => expect(enabledButton()).toBeDefined());
+  // React가 대기 중 말풍선을 교체하면 이전 버튼은 이미 DOM에서 사라져 있다.
+  fireEvent.click(enabledButton()!);
 }
 
 async function answerTasteQuestions(answers: {
@@ -623,6 +622,17 @@ async function openCurationDetail(
   await screen.findByRole('heading', { name });
 }
 
+function mockMotionPreference(reduce: boolean) {
+  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+    matches: reduce && query.includes('reduce'),
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+  }));
+}
+
 beforeEach(() => {
   vi.restoreAllMocks();
   mockScenarioApi();
@@ -669,14 +679,7 @@ beforeEach(() => {
     return { success: true, code: 200, data, errors: [], meta };
   });
   // 모션 줄이기 환경에서는 인사 동작과 타자 효과 없이 대사와 선택지가 바로 보인다.
-  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: query.includes('reduce'),
-    media: query,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-  }));
+  mockMotionPreference(true);
   Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
     configurable: true,
     get: () => 320,
@@ -1012,7 +1015,7 @@ describe('바텐더 노트 취향 추천', () => {
   });
 
   it('대사 재생 중에도 하단 CTA의 첫 클릭으로 리뷰 작성을 시작할 수 있다', async () => {
-    window.matchMedia = vi.fn().mockReturnValue({ matches: false });
+    mockMotionPreference(false);
     renderExperience();
     await openCurationDetail('글렌피딕 12년');
     await press('리뷰 작성');
@@ -1213,7 +1216,7 @@ describe('바텐더 노트 첫 잔 이야기', () => {
     renderExperience();
     await answerTasteQuestions(anyAnswers);
     // 문장 사이의 뜸이 있어야 도중에 멈출 수 있다
-    window.matchMedia = vi.fn().mockReturnValue({ matches: false });
+    mockMotionPreference(false);
     await firstPick();
     fireEvent.click(
       await within(conversation()).findByRole(

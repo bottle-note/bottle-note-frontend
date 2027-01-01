@@ -2,7 +2,7 @@
 
 import React, { Suspense, useEffect } from 'react';
 import Image from 'next/image';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { backOrHome } from '@/utils/headerBack';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
@@ -43,11 +43,8 @@ const MY_BOTTLE_INTERSECTION_OPTIONS: IntersectionObserverInit = {
   threshold: 0,
 };
 
-export default function MyBottle({
-  params: { id: userId },
-}: {
-  params: { id: string };
-}) {
+export default function MyBottle() {
+  const { id: userId } = useParams<{ id: string }>();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isLoggedIn, user } = useAuthSession();

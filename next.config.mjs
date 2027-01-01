@@ -14,6 +14,8 @@ const nextConfig = {
   env: {
     NEXT_PUBLIC_BUILD_TIME: buildTime,
   },
+  // Android 에뮬레이터에서 로컬 개발 서버에 연결하는 주소다.
+  allowedDevOrigins: ['10.0.2.2'],
   reactStrictMode: false,
   // 개발·프리뷰는 페이지 메타가 index를 지정해도 색인되지 않게 응답 헤더로 막는다.
   async headers() {
@@ -102,6 +104,7 @@ const nextConfig = {
   },
   images: {
     formats: ['image/webp'],
+    qualities: [60, 75, 80, 100],
     deviceSizes: [390, 468],
     imageSizes: [16, 32, 48, 64, 96, 128, 256],
     minimumCacheTTL: 7776000, // 3개월

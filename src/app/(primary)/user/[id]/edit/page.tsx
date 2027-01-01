@@ -2,7 +2,7 @@
 
 import React, { useRef, useState, useEffect } from 'react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { backOrHome } from '@/utils/headerBack';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
 import ProfileImage from '@/components/domain/user/ProfileImage';
@@ -18,11 +18,8 @@ import { DeviceService } from '@/lib/DeviceService';
 import EditForm from './_components/EditForm';
 import ChangeProfile from 'public/change-profile.svg';
 
-export default function UserEditPage({
-  params: { id },
-}: {
-  params: { id: string };
-}) {
+export default function UserEditPage() {
+  const { id } = useParams<{ id: string }>();
   const { user: userData } = useAuthSession();
   const router = useRouter();
   const { isMobile } = useWebViewInit();

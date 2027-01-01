@@ -50,6 +50,10 @@ jobs:
         run: |
           pnpm install
 
+      # Next.js 16부터 next build에서 ESLint를 실행하지 않는다.
+      - name: ESLint 검사
+        run: pnpm lint
+
       - name: Next.js 빌드 검증
         run: |
           pnpm build
@@ -82,6 +86,18 @@ jobs:
           else
             echo "헬스체크 실패" && exit 1
           fi
+
+      - name: 이미지 품질별 WebP 변환 확인
+        run: |
+          for quality in 60 75 80 100; do
+            content_type=$(curl -fsS -o /dev/null -w '%{content_type}' \
+              -H 'Accept: image/webp' \
+              "http://localhost:3000/_next/image?url=%2Fbottle_note_meta.png&w=390&q=$quality")
+            if [[ "$content_type" != "image/webp" ]]; then
+              echo "이미지 변환 실패 (quality=$quality, content_type=$content_type)"
+              exit 1
+            fi
+          done
 
       - name: 애플리케이션 프로세스 종료
         if: always()

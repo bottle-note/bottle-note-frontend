@@ -1,9 +1,11 @@
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { UserApi } from '@/api/user/user.api';
 import User from './page';
 
 jest.mock('next/navigation', () => ({
+  useParams: () => ({ id: '6' }),
   useRouter: () => ({ push: jest.fn() }),
 }));
 
@@ -77,8 +79,14 @@ jest.mock('./_components/HistoryOverview', () => ({
 }));
 
 describe('User profile page', () => {
+  it('동적 경로의 사용자 ID로 프로필을 조회한다', () => {
+    render(<User />);
+
+    expect(UserApi.getUserInfo).toHaveBeenCalledWith({ userId: '6' });
+  });
+
   it('프로필 화면의 기본 표면과 글자에 시맨틱 색상 토큰을 사용한다', () => {
-    render(<User params={{ id: '6' }} />);
+    render(<User />);
 
     expect(screen.getByTestId('user-profile-page')).toHaveClass(
       'bg-bg-layer-default',
