@@ -4,7 +4,7 @@ import type { ScanPosition } from '@/components/domain/label-scan/scanNavigation
 import SafeAreaScreen from '@/components/ui/Layout/SafeAreaScreen';
 
 export interface ResultScroll {
-  ref: RefObject<HTMLDivElement>;
+  ref: RefObject<HTMLDivElement | null>;
   position?: ScanPosition;
   animate: boolean;
 }

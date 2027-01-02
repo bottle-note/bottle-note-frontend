@@ -3,12 +3,13 @@ import { buildCurationMetadata } from '@/shared/seo/curationMetadata';
 import { getCurationSeoData } from '@/shared/seo/seoData';
 
 interface Props {
-  params: { id: string };
+  params: Promise<{ id: string }>;
   children: React.ReactNode;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return buildCurationMetadata(params.id, await getCurationSeoData(params.id));
+  const { id } = await params;
+  return buildCurationMetadata(id, await getCurationSeoData(id));
 }
 
 export default function Layout({ children }: Props) {

@@ -4,12 +4,13 @@ import { buildAlcoholMetadata } from '@/shared/seo/alcoholMetadata';
 import { getAlcoholSeoData } from '@/shared/seo/seoData';
 
 interface Props {
-  params: { id: string };
+  params: Promise<{ id: string }>;
   children: React.ReactNode;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return buildAlcoholMetadata(params.id, await getAlcoholSeoData(params.id));
+  const { id } = await params;
+  return buildAlcoholMetadata(id, await getAlcoholSeoData(id));
 }
 
 export default function Layout({ children }: Props) {

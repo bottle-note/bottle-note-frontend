@@ -10,15 +10,15 @@ export const metadata = {
     '바텐더 노트와 함께 취향에 맞는 위스키를 찾고, 오늘 마신 술을 기록하세요.',
 };
 
-export default function BartenderNotePage({
-  searchParams = {},
+export default async function BartenderNotePage({
+  searchParams,
 }: {
-  searchParams?: Record<string, string | string[] | undefined>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
     <BartenderExperience
       scenarioContext={{ code: BARTENDER_SCENARIO_CODE }}
-      similarEntry={parseSimilarEntry(searchParams)}
+      similarEntry={parseSimilarEntry(await searchParams)}
     />
   );
 }

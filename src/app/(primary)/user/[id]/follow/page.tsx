@@ -1,7 +1,7 @@
 'use client';
 
 import React, { Suspense, useEffect } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { backOrHome } from '@/utils/headerBack';
 import { SubHeader } from '@/components/ui/Navigation/SubHeader';
@@ -15,11 +15,8 @@ import Tab from '@/components/ui/Navigation/Tab';
 import { useAuthSession } from '@/hooks/auth/useAuthSession';
 import { FollowerListItem } from '../_components/FollowerListItem';
 
-export default function UserFollowPage({
-  params: { id: userId },
-}: {
-  params: { id: string };
-}) {
+export default function UserFollowPage() {
+  const { id: userId } = useParams<{ id: string }>();
   const router = useRouter();
   const { isLoggedIn, user } = useAuthSession();
   const currTapType = useSearchParams().get('type') ?? 'following';

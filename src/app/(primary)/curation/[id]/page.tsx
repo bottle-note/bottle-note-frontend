@@ -2,15 +2,16 @@ import { getCurationSeoData } from '@/shared/seo/seoData';
 import CurationDetailClient from './_components/CurationDetailClient';
 
 interface Props {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 export default async function CurationDetailPage({ params }: Props) {
-  const result = await getCurationSeoData(params.id);
+  const { id } = await params;
+  const result = await getCurationSeoData(id);
 
   return (
     <CurationDetailClient
-      curationId={params.id}
+      curationId={id}
       initialData={result.status === 'ok' ? result.data : undefined}
     />
   );

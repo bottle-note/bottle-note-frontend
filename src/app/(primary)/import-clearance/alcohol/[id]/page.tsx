@@ -2,16 +2,17 @@ import { getImportClearanceAlcoholSeoData } from '@/shared/seo/seoData';
 import ImportClearanceDetailClient from './_components/ImportClearanceDetailClient';
 
 interface Props {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 export default async function ImportClearanceDetailPage({ params }: Props) {
-  const result = await getImportClearanceAlcoholSeoData(params.id);
+  const { id } = await params;
+  const result = await getImportClearanceAlcoholSeoData(id);
 
   return (
     <ImportClearanceDetailClient
-      key={params.id}
-      id={params.id}
+      key={id}
+      id={id}
       initialData={result.status === 'ok' ? result.data : undefined}
     />
   );

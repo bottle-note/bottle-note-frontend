@@ -8,16 +8,18 @@ import {
 import { getReviewSeoData } from '@/shared/seo/seoData';
 
 interface Props {
-  params: { id: string };
+  params: Promise<{ id: string }>;
   children: React.ReactNode;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return buildReviewMetadata(params.id, await getReviewSeoData(params.id));
+  const { id } = await params;
+  return buildReviewMetadata(id, await getReviewSeoData(id));
 }
 
 export default async function ReviewLayout({ params, children }: Props) {
-  const result = await getReviewSeoData(params.id);
+  const { id } = await params;
+  const result = await getReviewSeoData(id);
   const schema =
     result.status === 'ok' && isPublicReview(result.data)
       ? generateReviewSchema(result.data.alcoholInfo, result.data.reviewInfo)

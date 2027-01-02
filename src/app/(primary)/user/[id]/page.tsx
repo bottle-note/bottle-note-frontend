@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { UserApi } from '@/api/user/user.api';
 import { UserInfo as UserInfoType } from '@/api/user/types';
 import TimelinePreview from '@/components/domain/history/TimelinePreview';
@@ -15,7 +15,8 @@ import { ROUTES } from '@/constants/routes';
 import UserInfo from './_components/UserInfo';
 import HistoryOverview from './_components/HistoryOverview';
 
-export default function User({ params: { id } }: { params: { id: string } }) {
+export default function User() {
+  const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { handleModalState, handleLoginModal } = useModalStore();
   const { user: loginUserData, isLoggedIn } = useAuthSession();
